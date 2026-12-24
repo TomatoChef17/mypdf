@@ -36,7 +36,7 @@ jobs:
         run: |
           pip install -q pillow comtypes
           $site = if ($env:MESSAGE -match '\[en ligne\]') { 'https://tomatochef17.github.io/mypdf/' } else { '.' }
-          $essai = if ($env:MESSAGE -match '\[icones\]') { 'icones.py' } else { 'edge.py' }
+          $essai = if ($env:MESSAGE -match '\[(\w+\.py)\]') { $Matches[1] } else { 'edge.py' }
           python essais/$essai resultat essais/pdf $site
       - name: Déposer le résultat
         if: always()
