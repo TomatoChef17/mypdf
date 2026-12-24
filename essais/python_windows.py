@@ -11,7 +11,7 @@ import json, urllib.request
 with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Policies\Microsoft\Windows\OOBE") as k: winreg.SetValueEx(k, "DisablePrivacyExperience", 0, winreg.REG_DWORD, 1)
 SEVERE = SEVERE_VOULU
 CHEZ, DONNEES, PY = LOCAL / r"Programs\My PDF", LOCAL / "My PDF", LOCAL / r"Programs\Python\Python313\python.exe"
-LIGNE = r'& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" "$HOME\Desktop\My PDF.zip"'
+LIGNE = r'& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" (Get-ChildItem "$HOME\Desktop","$HOME\Downloads" -Filter "My PDF*.zip" | Sort-Object LastWriteTime | Select-Object -Last 1).FullName'
 ZIP = MOI / "Desktop" / "My PDF.zip"
 NOTRE = r"(^| - )My PDF$"
 def nos(titre=NOTRE):
@@ -23,7 +23,7 @@ def nos(titre=NOTRE):
     return l
 _nav = {}
 def navigateurs():
-    if time.time() - _nav.get("t", 0) > 2: _nav.update(t=time.time(), l=[int(x) for x in ps("Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' or Name='msedge.exe'\" | Where-Object { $_.CommandLine -match 'My PDF.Fenetre' -and $_.CommandLine -notmatch '--type=' } | ForEach-Object { $_.ProcessId }").split()])
+    if time.time() - _nav.get("t", 0) > 2: _nav.update(t=time.time(), l=[int(x) for x in ps("Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' or Name='msedge.exe'\" | Where-Object { $_.CommandLine -match 'My PDF.Fenetre( Edge)?' -and $_.CommandLine -notmatch '--type=' } | ForEach-Object { $_.ProcessId }").split()])
     return _nav["l"]
 def pythons(): return ps("Get-CimInstance Win32_Process -Filter \"Name='pythonw.exe'\" | ForEach-Object { $_.ProcessId.ToString() + ' ' + $_.CommandLine }").splitlines()
 def affiche(nom, s=25): return attendre(lambda: nos("^" + re.escape(nom) + " - My PDF$"), s)
@@ -76,6 +76,9 @@ def _():
         dire("  raccourcis :", [p.name for p in (MOI / "Desktop").glob("*.lnk")])
 if SEVERE:
     dire("\nContrôle intelligent des applications"); controle(1); t = temoin(); dire("  témoin :", t); verifier(t.startswith("refusé"), "Windows refuse un programme inconnu")
+
+
+exec(compile("@partie(\"Antivirus\")" + Path(__file__).with_name("icones.py").read_text(encoding="utf-8").split("@partie(\"Antivirus\")", 1)[1].split("def installer_chrome")[0], "icones.py", "exec"))
 
 
 @partie("Installation")
@@ -171,6 +174,14 @@ def _():
     touche(CTRL, ord("O")); time.sleep(3); photo("grossi-choisir"); touche(ECHAP); u32.SystemParametersInfoW(0x9F, 0, None, 1); time.sleep(2)
 
 
+@partie("Avec Edge, sans Chrome")
+def _():
+    fermer_nos(); attendre(lambda: not pythons(), 12, .5); c = r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe"
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, c, 0, winreg.KEY_ALL_ACCESS) as k: avant = winreg.QueryValueEx(k, "")[0]; winreg.SetValueEx(k, "", 0, winreg.REG_SZ, r"C:\nulle\part.exe")
+    t = time.time(); demarrer(bureau); r = affiche(bureau.stem, 40); dire(f"  {time.time() - t:.1f} s", r); time.sleep(3); photo("avec-edge"); verifier(bool(r), "sans Chrome, Edge prend le relais"); verifier((DONNEES / "Fenetre Edge").exists(), "avec son propre rangement"); fermer_nos(); verifier(bool(attendre(lambda: not pythons(), 15, .5)), "et tout s'arrête aussi")
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, c, 0, winreg.KEY_ALL_ACCESS) as k: winreg.SetValueEx(k, "", 0, winreg.REG_SZ, avant)
+
+
 @partie("Désinstaller")
 def _():
     c = classes(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\MyPDF.Document"); dire("  ", c); subprocess.Popen(c["UninstallString"]); d = attendre(lambda: fenetres("^My PDF$", "#32770"), 15); time.sleep(1); photo("desinstaller"); dire("  ", d); touche(ENTREE)
@@ -180,6 +191,7 @@ def _():
 
 
 if incidents(): rates.append("des incidents")
+a = alertes(); dire("\nalertes de l'antivirus :", a or "aucune"); (a.lower().count("eicar") < len([x for x in a.splitlines() if x.strip()])) and rates.append("une alerte")
 if SEVERE:
     dire("\n  témoin, à la fin :", temoin()); dire("  refusés :", ps("Get-WinEvent -LogName 'Microsoft-Windows-CodeIntegrity/Operational' -MaxEvents 400 -ErrorAction SilentlyContinue | Where-Object { $_.Id -in 3077, 3033 } | ForEach-Object { ($_.Message -replace '\\s+', ' ').Substring(0, 200) } | Select-Object -Unique -First 12")); controle(0)
 dire("\n" + ("À REVOIR : " + " ; ".join(rates) if rates else "TOUT EST BON"))
