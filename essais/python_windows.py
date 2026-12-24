@@ -78,8 +78,10 @@ def _():
     dire("  devant :", u32.GetForegroundWindow(), r); dire("  à l'écran :", [x[1] for h, _, _ in r or [] for x in elements(h)][:60]); dire("  processus :", pythons())
     for h, t, c in fenetres("", "Chrome_WidgetWin"): dire("    ", h, t, c, [(g, n) for g, n, _ in elements(h) if g in ("bouton", "case")][:12])
     e = attendre(lambda: next((e for h, _, _ in fenetres("", "Chrome_WidgetWin") for e in elements(h) if e[0] == "bouton" and re.search("^(Supprimer|Désinstaller|Remove|Uninstall)$", e[1])), None), 12, .5); dire("  Chrome demande :", e); photo("chrome-demande")
-    if e: clic(*milieu(e)); time.sleep(5); photo("ancienne-partie")
-    dire("  reste :", [(k, classes(rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{k}").get("UninstallString")) for k in cles(r"Software\Microsoft\Windows\CurrentVersion\Uninstall")]); time.sleep(4)
+    if e:
+        u32.WindowFromPoint.argtypes = [wintypes.POINT]; q = next(h for h, _, _ in fenetres("", "Chrome_WidgetWin") if e in elements(h)); d = u32.GetAncestor(u32.WindowFromPoint(wintypes.POINT(*map(int, milieu(e)))), 2); dire("  par-dessus :", q, d); verifier(q == d, "la question de Chrome est bien visible")
+    if e: clic(*milieu(e)); time.sleep(6); photo("ancienne-partie")
+    verifier(not any("--uninstall-app-id" in str(classes(rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{k}")) for k in cles(r"Software\Microsoft\Windows\CurrentVersion\Uninstall")), "l'ancien My PDF est parti"); dire("  reste :", [(k, classes(rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{k}").get("UninstallString")) for k in cles(r"Software\Microsoft\Windows\CurrentVersion\Uninstall")]); time.sleep(4)
     u32.SetForegroundWindow(nos()[0][0]); time.sleep(1.5); bouton("^Régler$"); time.sleep(1); bouton("^Ouvrir les réglages$"); time.sleep(8); photo("reglages"); dire("  réglages :", [x[1] for h, _, _ in fenetres("", "ApplicationFrameWindow") for x in elements(h)][:40]); subprocess.run(["taskkill", "/f", "/im", "SystemSettings.exe"], capture_output=True); time.sleep(1)
     dire("  raccourcis :", [p.name for p in (MOI / "Desktop").glob("*.lnk")], [p.name for p in (Path(os.environ["APPDATA"]) / r"Microsoft\Windows\Start Menu\Programs").rglob("*.lnk") if "PDF" in p.name]); photo("console"); incidents()
 
