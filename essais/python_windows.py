@@ -36,6 +36,12 @@ def bouton(motif, genre="bouton", s=8):
     e = attendre(lambda: next((e for h, _, _ in nos() for e in elements(h) if re.search(motif, e[1]) and (not genre or e[0] in genre.split("|"))), None), s, .4)
     if not e: raise RuntimeError("introuvable : " + motif)
     clic(*milieu(e)); return e
+def demarrer(f): u32.SendInput(1, ctypes.create_string_buffer(40), 40); os.startfile(str(f))
+def double_clic(nom):
+    """À la souris, sur l'icône du bureau."""
+    ps("(New-Object -ComObject Shell.Application).MinimizeAll()"); time.sleep(2)
+    e = attendre(lambda: next((x for h, _, _ in fenetres("", "Progman|WorkerW") for x in elements(h) if x[0] == "ligne" and x[1].startswith(nom)), None), 8)
+    x, y = milieu(e); clic(x, y - 10); time.sleep(1); u32.mouse_event(2, 0, 0, 0, 0); u32.mouse_event(4, 0, 0, 0, 0); time.sleep(.08); u32.mouse_event(2, 0, 0, 0, 0); u32.mouse_event(4, 0, 0, 0, 0)
 def devant():
     h = u32.GetForegroundWindow(); return next((t for x, t, _ in fenetres() if x == h), h)
 def incidents():
@@ -90,7 +96,7 @@ def _():
 
 @partie("Premier double-clic")
 def _():
-    fermer_nos(); time.sleep(4); dire("  processus :", pythons()); os.startfile(str(bureau)); time.sleep(4); photo("windows-demande"); l = attendre(question, 8); dire("  question de Windows :", [(g, t) for g, t, _ in l or []][:24])
+    fermer_nos(); time.sleep(4); dire("  processus :", pythons()); double_clic("Dossier mixte"); time.sleep(4); photo("windows-demande"); l = attendre(question, 8); dire("  question de Windows :", [(g, t) for g, t, _ in l or []][:24])
     mypdf, toujours = (milieu(next(e for e in l if re.search(m, e[1]))) for m in ("^My PDF", "^(Always|Toujours)$")) if l else ((828, 450), (858, 822))
     clic(*mypdf); time.sleep(1); photo("my-pdf-choisi"); t = time.time(); clic(*toujours); r = affiche(bureau.stem, 25); dire(f"  {time.time() - t:.1f} s", r); time.sleep(2); photo("premier-pdf"); verifier(bool(r), "« Toujours » ouvre le PDF du Bureau dans My PDF")
     dire("  choix :", classes(r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice")); dire("  devant :", r and u32.GetForegroundWindow() == r[0][0])
@@ -99,7 +105,7 @@ def _():
 @partie("Double-clics")
 def _():
     for f in (whatsapp, outlook, ancien, recu, gros):
-        t = time.time(); os.startfile(str(f)); r = affiche(f.stem, 15); dire(f"  {f.stem} : {time.time() - t:.1f} s", r, "devant" if r and u32.GetForegroundWindow() == r[0][0] else "PAS DEVANT"); verifier(bool(r), f"{f.stem} s'ouvre d'un double-clic"); time.sleep(1)
+        t = time.time(); demarrer(str(f)); r = affiche(f.stem, 15); dire(f"  {f.stem} : {time.time() - t:.1f} s", r, "devant" if r and u32.GetForegroundWindow() == r[0][0] else "PAS DEVANT"); verifier(bool(r), f"{f.stem} s'ouvre d'un double-clic"); time.sleep(1)
     photo("onglets"); dire("  fenêtres :", nos()); verifier(len(nos()) == 1, "tout dans la même fenêtre"); incidents()
 
 
@@ -107,14 +113,14 @@ def rect(h): r = wintypes.RECT(); u32.GetWindowRect(h, ctypes.byref(r)); return 
 @partie("La place de la fenêtre")
 def _():
     h = nos()[0][0]; dire("  au départ :", rect(h)); u32.SetWindowPos(h, None, 210, 90, 1400, 860, 0x14); time.sleep(1.5); a = rect(h); fermer_nos(); attendre(lambda: not pythons(), 12, .5)
-    os.startfile(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(1.5); b = rect(r[0][0]); dire("  posée :", a, "rouverte :", b); verifier(max(abs(x - y) for x, y in zip(a, b)) < 14, "elle se rouvre où on l'a laissée")
-    u32.ShowWindow(r[0][0], 3); time.sleep(1.5); dire("  ", bool(u32.IsZoomed(r[0][0])), (DONNEES / "fenetre.json").read_text()); fermer_nos(); attendre(lambda: not pythons(), 12, .5); os.startfile(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(1.5); photo("agrandie"); dire("  agrandie :", bool(u32.IsZoomed(r[0][0])), rect(r[0][0])); verifier(bool(u32.IsZoomed(r[0][0])), "agrandie, elle le reste"); u32.ShowWindow(r[0][0], 9); time.sleep(1)
+    demarrer(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(1.5); b = rect(r[0][0]); dire("  posée :", a, "rouverte :", b); verifier(max(abs(x - y) for x, y in zip(a, b)) < 14, "elle se rouvre où on l'a laissée")
+    u32.ShowWindow(r[0][0], 3); time.sleep(1.5); dire("  ", bool(u32.IsZoomed(r[0][0])), (DONNEES / "fenetre.json").read_text()); fermer_nos(); attendre(lambda: not pythons(), 12, .5); demarrer(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(1.5); photo("agrandie"); dire("  agrandie :", bool(u32.IsZoomed(r[0][0])), rect(r[0][0])); verifier(bool(u32.IsZoomed(r[0][0])), "agrandie, elle le reste"); u32.ShowWindow(r[0][0], 9); time.sleep(1)
 
 
 @partie("À froid")
 def _():
     fermer_nos(); v = attendre(lambda: not pythons(), 12, .5); dire("  tout s'arrête :", bool(v), pythons()); verifier(bool(v), "une fois fermé, plus rien ne tourne"); h = historique(); dire("  gardé :", {k: (v.get("page"), v.get("origineChemin", "")[-40:]) for k, v in h.items()}); verifier(len(h) >= 6, "l'historique est gardé")
-    t = time.time(); os.startfile(str(whatsapp)); r = affiche(whatsapp.stem, 30); dire(f"  à froid : {time.time() - t:.1f} s", r); time.sleep(1.5); photo("a-froid"); verifier(bool(r), "à froid, le PDF s'ouvre"); verifier(bool(r) and u32.GetForegroundWindow() == r[0][0], "et il est devant")
+    t = time.time(); demarrer(str(whatsapp)); r = affiche(whatsapp.stem, 30); dire(f"  à froid : {time.time() - t:.1f} s", r); time.sleep(1.5); photo("a-froid"); verifier(bool(r), "à froid, le PDF s'ouvre"); verifier(bool(r) and u32.GetForegroundWindow() == r[0][0], "et il est devant")
 
 
 @partie("Ouvrir, imprimer")
@@ -147,7 +153,7 @@ def _():
 def _():
     touche(CTRL, 0x10, ord("A")); time.sleep(3); photo("accueil-rempli"); dire("  ", [x[1] for h, _, _ in nos() for x in elements(h) if x[0] in ("bouton", "onglet", "texte")][:50])
     fermer_nos(); bureau_vu("bureau"); dire("  icône :", icone(), logo(), "| raccourcis :", [p.name for p in (MOI / "Desktop").glob("*.lnk")]); verifier(icone().startswith("icône PDF") and logo().startswith("logo"), "les PDF du Bureau ont l'icône et son logo")
-    os.startfile(str(MOI / "Desktop" / "My PDF.lnk")); r = attendre(lambda: nos("^My PDF$"), 20); time.sleep(3); photo("depuis-le-raccourci"); verifier(bool(r), "le raccourci du Bureau")
+    demarrer(str(MOI / "Desktop" / "My PDF.lnk")); r = attendre(lambda: nos("^My PDF$"), 20); time.sleep(3); photo("depuis-le-raccourci"); verifier(bool(r), "le raccourci du Bureau")
     incidents()
 
 
@@ -160,8 +166,8 @@ def _():
 @partie("Écran grossi à 150 %")
 def _():
     fermer_nos(); attendre(lambda: not pythons(), 12, .5); dire("  réglage :", u32.SystemParametersInfoW(0x9F, 2, None, 1)); time.sleep(3)
-    os.startfile(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(2); a = rect(r[0][0]); photo("grossi"); u32.SetWindowPos(r[0][0], None, 160, 60, 1500, 900, 0x14); time.sleep(1.5); fermer_nos(); attendre(lambda: not pythons(), 12, .5)
-    os.startfile(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(2); b = rect(r[0][0]); dire("  échelle :", u32.GetDpiForWindow(r[0][0]), a, "puis", b); photo("grossi-rouvert"); verifier(max(abs(x - y) for x, y in zip(b, (160, 60, 1660, 960))) < 14, "à 150 %, elle se rouvre aussi où on l'a laissée")
+    demarrer(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(2); a = rect(r[0][0]); photo("grossi"); u32.SetWindowPos(r[0][0], None, 160, 60, 1500, 900, 0x14); time.sleep(1.5); fermer_nos(); attendre(lambda: not pythons(), 12, .5)
+    demarrer(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(2); b = rect(r[0][0]); dire("  échelle :", u32.GetDpiForWindow(r[0][0]), a, "puis", b); photo("grossi-rouvert"); verifier(max(abs(x - y) for x, y in zip(b, (160, 60, 1660, 960))) < 14, "à 150 %, elle se rouvre aussi où on l'a laissée")
     touche(CTRL, ord("O")); time.sleep(3); photo("grossi-choisir"); touche(ECHAP); u32.SystemParametersInfoW(0x9F, 0, None, 1); time.sleep(2)
 
 
