@@ -106,9 +106,9 @@ function installer() {
 
 function regler() {
   if (PEUT.web) {
-    const f = feuille('Ouvrir tes PDF avec My PDF', el('div', {}, el('p', {}, 'À faire une seule fois, sur n’importe quel PDF :'),
-      el('ol.etapes', {}, el('li', {}, 'Clic droit sur le PDF, puis ', el('b', {}, 'Ouvrir avec')), el('li', {}, 'Clique sur ', el('b', {}, 'Choisir une autre application')),
-        el('li', {}, 'Choisis ', el('b', {}, 'My PDF'), ', puis ', el('b', {}, 'Toujours'))),
+    const f = feuille('Ouvrir tes PDF avec My PDF', el('div', {}, el('p', {}, 'À faire une seule fois :'),
+      el('ol.etapes', {}, el('li', {}, 'Double-clique sur un PDF : Windows demande avec quoi l’ouvrir'), el('li', {}, 'Choisis ', el('b', {}, 'My PDF'), ', puis ', el('b', {}, 'Toujours'))),
+      el('p', {}, 'Windows ne demande rien ? Clic droit sur le PDF, ', el('b', {}, 'Ouvrir avec'), ', puis ', el('b', {}, 'Choisir une autre application'), '.'),
       el('div.boutons', {}, bouton('J’ai compris', () => f.fermer(), true))));
     return;
   }

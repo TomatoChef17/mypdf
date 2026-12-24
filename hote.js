@@ -108,11 +108,14 @@ export async function source(chemin) {
 
 // --- Installer l'application ----------------------------------------------------------------------
 
+// Une fois installée, Edge sort la page de son onglet et la pose dans sa fenêtre, sans la recharger.
+const seule = ['standalone', 'window-controls-overlay'].map(m => matchMedia(`(display-mode: ${m})`));
+for (const m of seule) m.addEventListener('change', () => prevenir('installation'));
 let invite = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; prevenir('installation'); });
 addEventListener('appinstalled', () => { invite = null; prevenir('installation'); });
 export const installation = {
-  faite: () => ['standalone', 'fullscreen', 'window-controls-overlay'].some(m => matchMedia(`(display-mode: ${m})`).matches && !document.fullscreenElement),
+  faite: () => seule.some(m => m.matches) || (matchMedia('(display-mode: fullscreen)').matches && !document.fullscreenElement),
   prete: () => !!invite,
   async demander() { const i = invite; invite = null; await i.prompt(); prevenir('installation'); },
 };
