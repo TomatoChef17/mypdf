@@ -206,6 +206,25 @@ def ouvert(nom, s=25):
 # --- Comme une personne ----------------------------------------------------------------------------
 
 def milieu(e): return (e[2][0] + e[2][2]) / 2, (e[2][1] + e[2][3]) / 2
+def controle(etat):
+    """Le « Contrôle intelligent des applications » de Windows 11, comme sur le PC qui a refusé le programme : 1 bloque, 0 dort."""
+    subprocess.run(["reg", "add", r"HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy", "/v", "VerifiedAndReputablePolicyState", "/t", "REG_DWORD", "/d", str(etat), "/f"], capture_output=True)
+    r = subprocess.run(["CiTool.exe", "--refresh", "-json"], capture_output=True, text=True); time.sleep(3)
+    m = subprocess.run(["powershell", "-NoProfile", "-c", "(Get-MpComputerStatus).SmartAppControlState; CiTool.exe -lp -json | ConvertFrom-Json | Select-Object -Expand Policies | Where-Object { $_.IsEnforced } | ForEach-Object { $_.FriendlyName }"], capture_output=True, text=True)
+    dire(f"  contrôle réglé sur {etat} :", r.stdout.strip()[:120], "|", m.stdout.split("\n")[:12], m.stderr[:200])
+def temoin():
+    """Un petit programme inconnu et sans signature : il doit être refusé, sinon le contrôle ne contrôle rien."""
+    d = Path(os.environ["TEMP"]) / f"temoin{time.time():.0f}"; d.mkdir(); (d / "t.cs").write_text("class T { static int Main() { return %d; } }" % (int(time.time()) % 100000))
+    subprocess.run([r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe", "/nologo", f"/out:{d / 'temoin.exe'}", str(d / "t.cs")], capture_output=True)
+    try: return f"accepté ({subprocess.run([str(d / 'temoin.exe')]).returncode})"
+    except OSError as e: return f"refusé ({e.winerror}) {e.strerror}"
+
+
+SEVERE = "[contrôle]" in os.environ.get("MESSAGE", "") and sys.getwindowsversion().product_type == 1
+if SEVERE:
+    dire("\nContrôle intelligent des applications"); dire("  témoin, avant :", temoin()); controle(1); t = temoin(); dire("  témoin, après :", t); verifier(t.startswith("refusé"), "Windows refuse un programme inconnu")
+
+
 installe = 0
 def menage():
     """La machine de GitHub ouvre toute seule une fenêtre de Linux, par-dessus tout le reste."""
@@ -235,7 +254,7 @@ def _():
     for k in prog:
         x = re.match('"(.+?)"', classes(rf"Software\Classes\{k}\shell\open\command").get("", ""))
         if not x: continue
-        s = subprocess.run(["powershell", "-NoProfile", "-c", f"$s = Get-AuthenticodeSignature -LiteralPath '{x[1]}'; $s.Status; $s.SignerCertificate.Subject; $s.StatusMessage"], capture_output=True, text=True); dire("  lanceur :", Path(x[1]).name, s.stdout.split("\n"), s.stderr[:300])
+        s = subprocess.run(["powershell", "-NoProfile", "-c", f"$env:PSModulePath = \"$env:windir\\System32\\WindowsPowerShell\\v1.0\\Modules\"; $s = Get-AuthenticodeSignature -LiteralPath '{x[1]}'; $s.Status; $s.SignerCertificate.Subject; $s.StatusMessage"], capture_output=True, text=True); dire("  lanceur :", Path(x[1]).name, s.stdout.split("\n"), s.stderr[:300])
         verifier("Valid" in s.stdout and "Microsoft Corporation" in s.stdout, "le lanceur est signé par Microsoft")
     dire("  paquets :", subprocess.run(["powershell", "-NoProfile", "-c", "Get-AppxPackage | Where-Object { $_.InstallLocation -match 'Edge|PWA' -or $_.Name -match 'localhost|github|mypdf' } | ForEach-Object { $_.Name + ' | ' + $_.Publisher + ' | ' + $_.SignatureKind + ' | ' + $_.InstallLocation }"], capture_output=True, text=True).stdout.strip().split("\n"))
     menu = Path(os.environ["APPDATA"]) / r"Microsoft\Windows\Start Menu\Programs"
@@ -303,4 +322,5 @@ def _():
     cliquer("^Partager$", "bouton", 8); time.sleep(1); cliquer("^Envoyer à", None, 6); time.sleep(6); photo("partage"); touche(ECHAP)
 
 
+if SEVERE: dire("\n  témoin, à la fin :", temoin()); controle(0)
 dire("\n" + ("À REVOIR : " + " ; ".join(rates) if rates else "TOUT EST BON"))
