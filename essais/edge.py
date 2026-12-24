@@ -167,49 +167,75 @@ def ouvert(nom, s=25):
 
 # --- Comme une personne ----------------------------------------------------------------------------
 
+def milieu(e): return (e[2][0] + e[2][2]) / 2, (e[2][1] + e[2][3]) / 2
+def menage():
+    """La machine de GitHub ouvre toute seule une fenêtre de Linux, par-dessus tout le reste."""
+    for x in ("wsl.exe", "WindowsTerminal.exe", "wslinstaller.exe"): subprocess.run(["taskkill", "/f", "/im", x], capture_output=True)
+def voir_app(): return fenetres(r"^(?!.*Edge$)(?!Application install)", "Chrome_WidgetWin_1")
+
+
 @partie("Installation depuis Edge")
 def _():
     subprocess.Popen([str(EDGE), "--lang=fr", "--no-first-run", "--start-maximized", ADRESSE])
-    verifier(bool(attendre(lambda: fenetres("My PDF", "Chrome_WidgetWin"), 40)), "la page s'ouvre dans Edge"); time.sleep(4); photo("dans-edge"); inventaire("My PDF", limite=90)
-    b = trouver("^Installer$", "bouton", 40)
-    dire("  bouton de la page :", b); photo("bouton-installer")
-    if b: cliquer("^Installer$", "bouton", 5)
-    else: cliquer("(?i)installer|application disponible|app available", "bouton", 5)
-    time.sleep(2.5); photo("demande"); inventaire("", "Chrome_WidgetWin", 40)
-    boutons = [(h, e) for h, _, _ in fenetres("", "Chrome_WidgetWin") for e in elements(h) if e[0] == "bouton" and re.search("^Installer$", e[1])]
-    dire("  boutons « Installer » :", [e for _, e in boutons])
-    # Celui de la page reste derrière la question d'Edge : on prend l'autre.
-    autres = [e for _, e in boutons if not b or e[2] != b[2]]
-    if autres: x = autres[0][2]; clic((x[0] + x[2]) / 2, (x[1] + x[3]) / 2)
-    else: touche(ENTREE)
-    time.sleep(6); photo("installee"); inventaire("", "Chrome_WidgetWin", 45)
-    e = trouver("^(Autoriser|Allow|OK)$", "bouton", 6)
-    if e: photo("permissions"); clic((e[2][0] + e[2][2]) / 2, (e[2][1] + e[2][3]) / 2); time.sleep(3)
+    verifier(bool(attendre(lambda: fenetres("My PDF", "Chrome_WidgetWin"), 40)), "la page s'ouvre dans Edge"); time.sleep(4)
+    b = trouver("^Installer$", "bouton", 40); verifier(bool(b), "le bouton « Installer » est là"); photo("dans-edge")
+    clic(*milieu(b)); time.sleep(2.5); photo("demande")
+    clic(*milieu(next(e for h, _, _ in fenetres("^Installer", "Chrome_WidgetWin") for e in elements(h) if e[0] == "bouton" and e[1] == "Installer")))
+    attendre(lambda: fenetres("Application install", "Chrome_WidgetWin"), 20); time.sleep(3); menage(); photo("installee")
+    e = trouver("raccourci sur le bureau", "case", 3)
+    if e: clic(*milieu(e)); photo("raccourci")
+    e = trouver("^Autoriser$", "bouton", 4)
+    if e: clic(*milieu(e)); time.sleep(4)
     photo("apres"); dire("  fenêtres :", fenetres("", "Chrome_WidgetWin"))
-    prog = attendre(lambda: {k: v for k, v in classes(r"Software\Classes\.pdf\OpenWithProgids").items()}, 20) or {}
-    dire("  .pdf peut s'ouvrir avec :", list(prog))
-    for k in prog:
-        dire("   ", k, classes(rf"Software\Classes\{k}"), classes(rf"Software\Classes\{k}\Application"), classes(rf"Software\Classes\{k}\shell\open\command"))
+    textes = [t for h, _, _ in voir_app() for _, t, _ in elements(h)]
+    verifier("Installe My PDF" not in textes, "l'invitation à installer a disparu"); dire("  à l'écran :", textes[:14])
+    prog = attendre(lambda: classes(r"Software\Classes\.pdf\OpenWithProgids"), 20) or {}
+    for k in prog: dire("   ", k, classes(rf"Software\Classes\{k}\Application").get("ApplicationName"), classes(rf"Software\Classes\{k}\shell\open\command"))
     menu = Path(os.environ["APPDATA"]) / r"Microsoft\Windows\Start Menu\Programs"
     dire("  raccourcis :", [str(p.relative_to(menu)) for p in menu.rglob("*.lnk") if "PDF" in p.name], [p.name for p in (MOI / "Desktop").glob("*.lnk")])
-    verifier(any("PDF" in str(v) for k in prog for v in {**classes(rf"Software\Classes\{k}"), **classes(rf"Software\Classes\{k}\Application")}.values()), "Windows sait que My PDF ouvre les PDF")
+    verifier(any(classes(rf"Software\Classes\{k}\Application").get("ApplicationName") == "My PDF" for k in prog), "Windows sait que My PDF ouvre les PDF")
 
 
-@partie("Choisir My PDF pour toujours")
+@partie("Premier double-clic")
 def _():
-    subprocess.Popen(["rundll32.exe", "shell32.dll,OpenAs_RunDLL", str(bureau)]); time.sleep(5); photo("ouvrir-avec"); inventaire("", "", 40)
-    e = trouver("My PDF", None, 8, classe="(?i)shell|application|xaml|openwith|32770|immersive")
-    dire("  dans la liste :", e)
-    if e: clic((e[2][0] + e[2][2]) / 2, (e[2][1] + e[2][3]) / 2); time.sleep(1); photo("my-pdf-choisie"); cliquer("^(Always|Toujours)$", "bouton", 5)
-    time.sleep(4); photo("premier-pdf"); inventaire("", "Chrome_WidgetWin", 40)
+    os.startfile(str(bureau)); time.sleep(5); photo("windows-demande")
+    d = attendre(lambda: [x for x in fenetres() if any(re.search("^(Always|Toujours)$", e[1]) for e in elements(x[0]))], 10)
+    dire("  question de Windows :", d)
+    if not d: inventaire("", "", 25); raise RuntimeError("Windows ne demande rien")
+    h = d[0][0]; l = elements(h); dire("   ", [(g, t) for g, t, _ in l][:24])
+    clic(*milieu(next(e for e in l if re.search("^My PDF", e[1])))); time.sleep(1); photo("my-pdf-choisie")
+    clic(*milieu(next(e for e in elements(h) if re.search("^(Always|Toujours)$", e[1])))); time.sleep(5); photo("premier-pdf")
+    dire("  fenêtres :", fenetres("", "Chrome_WidgetWin")); inventaire(r"^(?!.*Edge$)", "Chrome_WidgetWin", 45)
+    e = trouver("^(Autoriser|Ouvrir|Allow|Open)$", "bouton", 3)
+    if e: dire("  Edge demande encore :", e); clic(*milieu(e)); time.sleep(3); photo("apres-question")
+    verifier(bool(ouvert(bureau.stem)), "le PDF du Bureau s'ouvre dans My PDF")
 
 
 @partie("Double-clics")
 def _():
     for f in (whatsapp, outlook, ancien, recu, gros):
-        t = time.time(); os.startfile(str(f)); r = ouvert(f.stem)
+        menage(); t = time.time(); os.startfile(str(f)); r = ouvert(f.stem, 15)
         dire(f"  {f.stem} : {time.time() - t:.1f} s", r); time.sleep(1.5); photo(f.stem.split()[0].lower()); verifier(bool(r), f"{f.stem} s'ouvre d'un double-clic")
-    inventaire("Gros", "Chrome_WidgetWin", 60)
+        if not r: dire("   ", fenetres("", "Chrome_WidgetWin"))
+    dire("  onglets :", [t for h, _, _ in voir_app() for g, t, _ in elements(h) if re.search("Contrat|Facture|Revue|Présentation|Gros|Dossier", t)])
+
+
+@partie("Tout fermer, puis double-cliquer")
+def _():
+    global serveur
+    for h, _, _ in voir_app(): u32.PostMessageW(h, 0x10, 0, 0)
+    time.sleep(2); subprocess.run(["taskkill", "/f", "/im", "msedge.exe"], capture_output=True); time.sleep(3); dire("  fermé :", fenetres("", "Chrome_WidgetWin"))
+    t = time.time(); os.startfile(str(whatsapp)); r = ouvert(whatsapp.stem, 30); dire(f"  à froid : {time.time() - t:.1f} s", r); time.sleep(2); photo("a-froid"); verifier(bool(r), "à froid, le PDF s'ouvre")
+    if serveur:
+        for h, _, _ in voir_app(): u32.PostMessageW(h, 0x10, 0, 0)
+        serveur.shutdown(); serveur.server_close(); serveur = None; time.sleep(3)
+        t = time.time(); os.startfile(str(outlook)); r = ouvert(outlook.stem, 30); dire(f"  site éteint : {time.time() - t:.1f} s", r); time.sleep(2); photo("sans-internet"); verifier(bool(r), "sans Internet, le PDF s'ouvre")
+
+
+@partie("Partager et imprimer")
+def _():
+    cliquer("^Partager$", "bouton", 8); time.sleep(1); cliquer("^Envoyer à", None, 6); time.sleep(5); photo("partage"); dire("  fenêtres :", [x for x in fenetres() if x[1]]); touche(ECHAP); time.sleep(1)
+    cliquer("^Imprimer$", "bouton", 8); time.sleep(6); photo("impression"); inventaire(r"^(?!.*Edge$)", "Chrome_WidgetWin", 30); touche(ECHAP)
 
 
 dire("\n" + ("À REVOIR : " + " ; ".join(rates) if rates else "TOUT EST BON"))
