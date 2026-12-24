@@ -54,8 +54,14 @@ def cles(cle):
 def _():
     f = Path(os.environ["TEMP"]) / "python-3.13.exe"; urllib.request.urlretrieve("https://www.python.org/ftp/python/3.13.9/python-3.13.9-amd64.exe", f)
     r = subprocess.run([str(f), "/quiet", "InstallAllUsers=0", "PrependPath=0", "Include_launcher=0", "Include_test=0", "Include_tcltk=0", "Include_pip=0", f"TargetDir={PY.parent}"]); dire("  python.org :", r.returncode, PY.exists())
+    if not PY.exists(): PY.parent.parent.mkdir(parents=True, exist_ok=True); subprocess.run(["cmd", "/c", "mklink", "/J", str(PY.parent), sys.base_exec_prefix], capture_output=True)
+    dire("  ", ps(f"$s = Get-AuthenticodeSignature -LiteralPath '{PY.with_name('pythonw.exe')}'; \"$($s.Status) $($s.SignerCertificate.Subject)\""))
     if "[sans chrome]" not in os.environ.get("MESSAGE", ""):
-        installer_chrome(); time.sleep(3); photo("ancienne")
+        installer_chrome(); time.sleep(3); os.startfile(str(bureau)); time.sleep(4); l = attendre(question, 8)
+        for m in ("^My PDF", "^(Always|Toujours)$"): e = next((e for e in l or [] if re.search(m, e[1])), None); e and clic(*milieu(e)); time.sleep(1)
+        e = trouver("(?i)^Mémoriser.+", None, 8, classe="Chrome_WidgetWin")
+        if e: clic(e[2][0] + 14, milieu(e)[1]); time.sleep(.6); cliquer("^Ouvrir$", "bouton", 5); time.sleep(3)
+        photo("ancienne"); dire("  par défaut :", classes(r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice").get("ProgId"))
         for h, t, _ in fenetres("", "Chrome_WidgetWin_1"): u32.PostMessageW(h, 0x10, 0, 0)
         time.sleep(3)
         dire("  inscrite :", [(k, classes(rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{k}")) for k in cles(r"Software\Microsoft\Windows\CurrentVersion\Uninstall")])
@@ -92,6 +98,14 @@ def _():
     photo("onglets"); dire("  fenêtres :", nos()); verifier(len(nos()) == 1, "tout dans la même fenêtre"); incidents()
 
 
+def rect(h): r = wintypes.RECT(); u32.GetWindowRect(h, ctypes.byref(r)); return r.left, r.top, r.right, r.bottom
+@partie("La place de la fenêtre")
+def _():
+    h = nos()[0][0]; dire("  au départ :", rect(h)); u32.SetWindowPos(h, None, 210, 90, 1400, 860, 0x14); time.sleep(1.5); a = rect(h); fermer_nos(); attendre(lambda: not pythons(), 12, .5)
+    os.startfile(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(1.5); b = rect(r[0][0]); dire("  posée :", a, "rouverte :", b); verifier(max(abs(x - y) for x, y in zip(a, b)) < 14, "elle se rouvre où on l'a laissée")
+    u32.ShowWindow(r[0][0], 3); time.sleep(1.5); fermer_nos(); attendre(lambda: not pythons(), 12, .5); os.startfile(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(1.5); photo("agrandie"); dire("  agrandie :", bool(u32.IsZoomed(r[0][0])), rect(r[0][0])); verifier(bool(u32.IsZoomed(r[0][0])), "agrandie, elle le reste"); u32.ShowWindow(r[0][0], 9); time.sleep(1)
+
+
 @partie("À froid")
 def _():
     fermer_nos(); v = attendre(lambda: not pythons(), 12, .5); dire("  tout s'arrête :", bool(v), pythons()); verifier(bool(v), "une fois fermé, plus rien ne tourne"); h = historique(); dire("  gardé :", {k: (v.get("page"), v.get("origineChemin", "")[-40:]) for k, v in h.items()}); verifier(len(h) >= 6, "l'historique est gardé")
@@ -102,12 +116,12 @@ def _():
 def _():
     touche(CTRL, ord("O")); time.sleep(3); photo("choisir"); d = fenetres("Ouvrir un PDF", "#32770"); dire("  boîte :", d, u32.GetForegroundWindow()); verifier(bool(d), "la boîte « Ouvrir un PDF »")
     subprocess.run(["clip.exe"], input=str(bureau).encode("utf-16-le")); touche(CTRL, ord("V")); time.sleep(.5); touche(ENTREE); r = affiche(bureau.stem, 12); time.sleep(1); photo("choisi"); verifier(bool(r), "le PDF choisi s'ouvre")
-    bouton("^Imprimer$"); time.sleep(6); photo("impression"); e = attendre(lambda: next((e for h, _, _ in nos("") for e in elements(h) if re.search("(?i)destination|disposition|imprimante|copies", e[1])), None), 6); dire("  aperçu :", e); verifier(bool(e), "l'aperçu avant impression s'ouvre"); touche(ECHAP); time.sleep(1.5)
+    bouton("^(Imprimer|Imprimer .Ctrl.P.)$"); time.sleep(6); photo("impression"); e = attendre(lambda: next((e for h, _, _ in nos("") for e in elements(h) if re.search("(?i)destination|disposition|imprimante|copies", e[1])), None), 6); dire("  aperçu :", e); verifier(bool(e), "l'aperçu avant impression s'ouvre"); touche(ECHAP); time.sleep(1.5)
 
 
 @partie("Signer")
 def _():
-    bouton("^Signer$"); time.sleep(1.5); photo("signer"); x, y = 860, 500; u32.SetCursorPos(x, y); time.sleep(.2); u32.mouse_event(2, 0, 0, 0, 0)
+    bouton("^(Signer|Signer ce PDF)$"); time.sleep(1.5); photo("signer"); x, y = 860, 500; u32.SetCursorPos(x, y); time.sleep(.2); u32.mouse_event(2, 0, 0, 0, 0)
     for i in range(40): u32.SetCursorPos(x + i * 6, y + (i % 9) * 7 - 20); time.sleep(.012)
     u32.mouse_event(4, 0, 0, 0, 0); time.sleep(.5); bouton("^Utiliser$"); time.sleep(1); bouton("^Signer ici$")
     f = attendre(lambda: next(iter((MOI / "Desktop").glob("*(sign*.pdf")), None), 15); time.sleep(1.5); photo("signe"); dire("  copie :", f, f and f.stat().st_size, f and f.read_bytes()[:5]); verifier(bool(f), "la copie signée est à côté de l'original")
@@ -116,8 +130,8 @@ def _():
 
 @partie("Partager, montrer, autre fenêtre")
 def _():
-    bouton("^Partager$"); time.sleep(1); bouton("^Envoyer à", None); time.sleep(6); photo("partage"); touche(ECHAP); time.sleep(1); touche(ECHAP)
-    bouton("^Partager$"); time.sleep(1); bouton("^Afficher dans le dossier", None); r = attendre(lambda: fenetres("", "CabinetWClass"), 10); time.sleep(2); photo("dossier"); dire("  explorateur :", r); verifier(bool(r), "l'Explorateur montre le fichier")
+    bouton("^(Partager|Envoyer ou copier le fichier)$"); time.sleep(1); bouton("^Envoyer à", None); time.sleep(6); photo("partage"); touche(ECHAP); time.sleep(1); touche(ECHAP)
+    bouton("^(Partager|Envoyer ou copier le fichier)$"); time.sleep(1); bouton("^Afficher dans le dossier", None); r = attendre(lambda: fenetres("", "CabinetWClass"), 10); time.sleep(2); photo("dossier"); dire("  explorateur :", r); verifier(bool(r), "l'Explorateur montre le fichier")
     for h, _, _ in r or []: u32.PostMessageW(h, 0x10, 0, 0)
     time.sleep(1); bouton("^Plus d’options$"); time.sleep(.8); photo("menu"); bouton("nouvelle fenêtre", None); r = attendre(lambda: len(nos()) == 2, 12); time.sleep(2); photo("deux-fenetres"); dire("  ", nos()); verifier(bool(r), "une deuxième fenêtre")
     if r: u32.PostMessageW(u32.GetForegroundWindow(), 0x10, 0, 0); time.sleep(2); dire("  reste :", nos(), pythons()); verifier(len(nos()) == 1 and bool(pythons()), "en fermer une laisse l'autre")
