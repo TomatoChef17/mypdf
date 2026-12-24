@@ -36,6 +36,8 @@ def bouton(motif, genre="bouton", s=8):
     e = attendre(lambda: next((e for h, _, _ in nos() for e in elements(h) if re.search(motif, e[1]) and (not genre or e[0] in genre.split("|"))), None), s, .4)
     if not e: raise RuntimeError("introuvable : " + motif)
     clic(*milieu(e)); return e
+def devant():
+    h = u32.GetForegroundWindow(); return next((t for x, t, _ in fenetres() if x == h), h)
 def incidents():
     f = DONNEES / "incidents.txt"
     if f.exists(): dire("  INCIDENTS :\n" + f.read_text("utf-8")[-3500:])
@@ -82,7 +84,7 @@ def _():
         u32.WindowFromPoint.argtypes = [wintypes.POINT]; q = next(h for h, _, _ in fenetres("", "Chrome_WidgetWin") if e in elements(h)); d = u32.GetAncestor(u32.WindowFromPoint(wintypes.POINT(*map(int, milieu(e)))), 2); dire("  par-dessus :", q, d); verifier(q == d, "la question de Chrome est bien visible")
     if e: clic(*milieu(e)); time.sleep(6); photo("ancienne-partie")
     verifier(not any("--uninstall-app-id" in str(classes(rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{k}")) for k in cles(r"Software\Microsoft\Windows\CurrentVersion\Uninstall")), "l'ancien My PDF est parti"); dire("  reste :", [(k, classes(rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{k}").get("UninstallString")) for k in cles(r"Software\Microsoft\Windows\CurrentVersion\Uninstall")]); time.sleep(4)
-    u32.SetForegroundWindow(nos()[0][0]); time.sleep(1.5); bouton("^Régler$"); time.sleep(1); bouton("^Ouvrir les réglages$"); time.sleep(8); photo("reglages"); dire("  réglages :", [x[1] for h, _, _ in fenetres("", "ApplicationFrameWindow") for x in elements(h)][:40]); subprocess.run(["taskkill", "/f", "/im", "SystemSettings.exe"], capture_output=True); time.sleep(1)
+    u32.SetForegroundWindow(nos()[0][0]); time.sleep(1.5); bouton("^Régler$"); time.sleep(1); bouton("^Ouvrir les réglages$"); time.sleep(8); photo("reglages"); dire("  devant :", devant()); verifier(bool(re.search("Settings|Paramètres", str(devant()))), "les réglages de Windows passent devant"); dire("  réglages :", [x[1] for h, _, _ in fenetres("", "ApplicationFrameWindow") for x in elements(h)][:40]); subprocess.run(["taskkill", "/f", "/im", "SystemSettings.exe"], capture_output=True); time.sleep(1)
     dire("  raccourcis :", [p.name for p in (MOI / "Desktop").glob("*.lnk")], [p.name for p in (Path(os.environ["APPDATA"]) / r"Microsoft\Windows\Start Menu\Programs").rglob("*.lnk") if "PDF" in p.name]); photo("console"); incidents()
 
 
@@ -134,9 +136,10 @@ def _():
 @partie("Partager, montrer, autre fenêtre")
 def _():
     bouton("^(Partager|Envoyer ou copier le fichier)$"); time.sleep(1); bouton("^Envoyer à", None); time.sleep(6); photo("partage"); clic(1149, 289); time.sleep(1.5)
-    bouton("^(Partager|Envoyer ou copier le fichier)$"); time.sleep(1); bouton("^Afficher dans le dossier", None); r = attendre(lambda: fenetres("", "CabinetWClass"), 10); time.sleep(2); photo("dossier"); dire("  explorateur :", r); verifier(bool(r), "l'Explorateur montre le fichier")
+    bouton("^(Partager|Envoyer ou copier le fichier)$"); time.sleep(1); bouton("^Afficher dans le dossier", None); r = attendre(lambda: fenetres("", "CabinetWClass"), 10); time.sleep(2); photo("dossier"); dire("  explorateur :", r); dire("  devant :", devant()); verifier(bool(r) and u32.GetForegroundWindow() in [x[0] for x in r], "l'Explorateur montre le fichier, devant")
     for h, _, _ in r or []: u32.PostMessageW(h, 0x10, 0, 0)
     time.sleep(1); bouton("^Plus d’options$"); time.sleep(.8); photo("menu"); bouton("nouvelle fenêtre", None); r = attendre(lambda: len(nos()) == 2, 12); time.sleep(2); photo("deux-fenetres"); dire("  ", nos()); verifier(bool(r), "une deuxième fenêtre")
+    verifier(u32.GetForegroundWindow() in [x[0] for x in nos()], "elle est devant")
     if r: u32.PostMessageW(u32.GetForegroundWindow(), 0x10, 0, 0); time.sleep(2); dire("  reste :", nos(), pythons()); verifier(len(nos()) == 1 and bool(pythons()), "en fermer une laisse l'autre")
 
 
