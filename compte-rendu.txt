@@ -1,0 +1,20 @@
+mise à jour : The remote procedure call failed. 
+Defender : temps réel True, signatures 1.467.152.0 du 12/24/2026 07:43:02, nuage 2, exclusions []
+ValidateMapsConnection successfully established a connection to MAPS
+témoin arrêté : l'antivirus travaille
+My PDF.zip                         1146410BB86E  rien à signaler
+__main__.py                        6E13953EA0B3  rien à signaler
+bibliotheque.py                    E7F19D3CAE0F  rien à signaler
+Document.ico                       5D394E7EBE69  rien à signaler
+installation.py                    04B9A57B896C  rien à signaler
+Logo.ico                           5136152CD54E  rien à signaler
+Mode d'emploi.pdf                  53FEF928447E  rien à signaler
+My PDF.pyw                         9B17F48CA8CF  rien à signaler
+systeme.py                         67E5E9925205  rien à signaler
+code 0
+
+installation : 9 s, code 0 My PDF s'installe…
+  C'est fait. Tu peux fermer cette fenêtre et supprimer le fichier My PDF.zip.
+en marche : "C:\hostedtoolcache\windows\Python\3.13.17\x64\pythonw.exe" -I "C:\Users\runneradmin\AppData\Local\Programs\My PDF\My PDF.pyw"
+toujours là : ['Document.ico', 'Logo.ico', "Mode d'emploi.pdf", 'My PDF.pyw', '__pycache__', 'app', 'bibliotheque.py', 'installation.py', 'licences', 'systeme.py']
+alertes, témoin compris : Virus:DOS/EICAR_Test_File : file:_C:\controle\temoin.txt
