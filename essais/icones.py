@@ -1,5 +1,5 @@
-"""Quand Edge installe My PDF sans créer de paquet Windows, il écrit « ,0 » à la place de l'icône des PDF : ils deviennent des pages blanches.
-Colle dans « Exécuter » la ligne qui répare, relance le bureau et regarde l'icône. Mêmes arguments que edge.py."""
+"""Les PDF ouverts par My PDF gardent-ils une icône ? Installe l'appli avec Edge, ou avec Chrome si le message d'envoi contient [chrome],
+colle dans « Exécuter » la ligne qui répare, et regarde le bureau. Mêmes arguments que edge.py."""
 from pathlib import Path
 exec(compile(Path(__file__).with_name("edge.py").read_text(encoding="utf-8").split("# --- Comme une personne")[0], "edge.py", "exec"))
 
@@ -39,8 +39,9 @@ def icone():
 
 # Sans cela, cette machine jamais configurée ressort son écran de bienvenue dès que le bureau redémarre.
 with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Policies\Microsoft\Windows\OOBE") as k: winreg.SetValueEx(k, "DisablePrivacyExperience", 0, winreg.REG_DWORD, 1)
+AVEC_CHROME = "[chrome]" in os.environ.get("MESSAGE", "")
 # « Exécuter » coupe tout ce qui dépasse 259 caractères.
-LIGNE = r'''cmd /c for /f %a in ('reg query HKCU\Software\Classes\.pdf\OpenWithProgids^|find "MSEdge."') do reg add HKCU\Software\Classes\%a\DefaultIcon /ve /f /d "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe,11"'''
+LIGNE = r'''cmd /c for /f %a in ('reg query HKCU\Software\Classes /s /v FileExtensions /f .pdf^|find "\"') do reg add %a\DefaultIcon /ve /f /d "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe,11"&taskkill /f /im explorer.exe&start explorer'''
 def ps(texte, s=240): return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-c", "$env:PSModulePath = \"$env:windir\\System32\\WindowsPowerShell\\v1.0\\Modules\"; " + texte], capture_output=True, text=True, timeout=s).stdout.strip()
 def alertes(): return ps("Get-MpThreatDetection | ForEach-Object { $i = $_.ThreatID; (Get-MpThreat | Where-Object ThreatID -eq $i).ThreatName + ' : ' + ($_.Resources -join ' ') }")
 
@@ -57,25 +58,48 @@ def _():
         try { Invoke-WebRequest https://secure.eicar.org/eicar.com.txt -OutFile "$env:TEMP\temoin.txt" -UseBasicParsing; Start-Sleep 4; $null = Get-Content "$env:TEMP\temoin.txt" -ErrorAction Stop; 'témoin PASSÉ' } catch { "témoin arrêté : $($_.Exception.Message)" }"""))
 
 
+def installer_chrome():
+    chrome = next(p for v in ("ProgramFiles", "ProgramFiles(x86)") if (p := Path(os.environ[v]) / r"Google\Chrome\Application\chrome.exe").exists())
+    with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Policies\Google\Chrome") as k: winreg.SetValueEx(k, "ApplicationLocaleValue", 0, winreg.REG_SZ, "fr")
+    dire("  Chrome", ps(f"(Get-Item '{chrome}').VersionInfo.ProductVersion"))
+    subprocess.Popen([str(chrome), "--lang=fr", "--no-first-run", "--no-default-browser-check", "--start-maximized", ADRESSE])
+    attendre(lambda: fenetres("My PDF", "Chrome_WidgetWin"), 40); b = trouver("^Installer$", "bouton", 40, "My PDF"); time.sleep(1); photo("chrome-page"); clic(*milieu(b))
+    for i in range(4):
+        time.sleep(2.5); photo(f"chrome-{i}")
+        l = [(t, e) for h, t, _ in fenetres("", "Chrome_WidgetWin") for e in elements(h) if e[0] == "bouton" and re.search("^(Installer|Suivant|Continuer|Terminé|Next|Install|OK)$", e[1]) and e[2] != b[2]]
+        dire(f"  étape {i} :", fenetres("", "Chrome_WidgetWin"), l)
+        if not l: break
+        clic(*milieu(l[0][1]))
+
+
 @partie("Installation et choix")
 def _():
-    installer(ADRESSE, "My PDF"); fermer("Application install"); time.sleep(2)
-    os.startfile(str(bureau)); time.sleep(4); l = attendre(question, 8)
+    if AVEC_CHROME: installer_chrome()
+    else: installer(ADRESSE, "My PDF"); fermer("Application install")
+    time.sleep(3); os.startfile(str(bureau)); time.sleep(4); l = attendre(question, 8); photo("windows-demande"); dire("  question :", [t for _, t, _ in l or []][:16])
     mypdf, toujours = (milieu(next(e for e in l if re.search(m, e[1]))) for m in ("^My PDF", "^(Always|Toujours)$")) if l else ((828, 450), (858, 822))
-    clic(*mypdf); time.sleep(1); clic(*toujours); time.sleep(5); e = trouver("^Mémoriser mon choix", None, 5)
-    if e: clic(e[2][0] + 14, milieu(e)[1]); time.sleep(.6); clic(*milieu(trouver("^Ouvrir$", "bouton", 5))); time.sleep(4)
-    fermer(r"^(?!.*Edge$)My PDF"); bureau_vu("depart"); dire("  ", cle(), icone())
+    clic(*mypdf); time.sleep(1); clic(*toujours); time.sleep(5); photo("autorisation"); e = trouver("(?i)^(Mémoriser|Ne plus|Toujours).+", None, 5, classe="Chrome_WidgetWin"); dire("  le navigateur demande :", e)
+    if e: clic(e[2][0] + 14, milieu(e)[1]); time.sleep(.6)
+    else: inventaire("", "Chrome_WidgetWin", 30)
+    o = trouver("^(Ouvrir|Autoriser)$", "bouton", 4)
+    if o: clic(*milieu(o)); time.sleep(4)
+    photo("ouvert"); fermer(r"^(?!.*(Edge|Chrome)$)My PDF"); bureau_vu("depart"); dire("  ", cle(), icone())
+    dire("  .pdf :", classes(r"Software\Classes\.pdf\OpenWithProgids"), classes(r"Software\Classes\.pdf")); arbre(rf"Software\Classes\{cle()}")
+    for q in (r"reg query HKCU\Software\Classes /s /v FileExtensions /f .pdf", r"reg query HKCU\Software\Classes /s /v FileExtensions"): dire("  >", q, "\n" + subprocess.run(q, capture_output=True, text=True).stdout)
 
 
 @partie("La ligne")
 def _():
-    dire("  longueur :", len(LIGNE), "| avant :", icone()); executer(LIGNE); time.sleep(3); photo("ligne"); dire("  écrit :", classes(rf"Software\Classes\{cle()}\DefaultIcon"))
-    subprocess.run(["taskkill", "/f", "/im", "explorer.exe"], capture_output=True); time.sleep(1); subprocess.Popen(["explorer.exe"]); time.sleep(10); photo("bureau-relance")
-    verifier("pas" not in icone(), "l'icône PDF est là"); time.sleep(10); dire("  alertes :", alertes())
+    dire("  longueur :", len(LIGNE), "| avant :", icone()); executer(LIGNE)
+    for i in range(1, 11):
+        time.sleep(1)
+        if i in (1, 2, 3, 5, 10): dire(f"    {i} s :", icone(), "| barre des tâches", bool(fenetres("", "Shell_TrayWnd")), "| fenêtres noires", [t for _, t, c in fenetres("", "CASCADIA|ConsoleWindowClass") if "GitHub" not in t])
+        if i in (1, 3, 10): photo(f"ligne-{i}")
+    verifier(icone().startswith("icône PDF"), "l'icône PDF est là"); dire("  écrit :", classes(rf"Software\Classes\{cle()}\DefaultIcon")); time.sleep(10); dire("  alertes :", alertes())
 
 
 @partie("Et ensuite")
 def _():
-    os.startfile(str(whatsapp)); r = ouvert(whatsapp.stem, 20); photo("rouvert"); dire("  un PDF s'ouvre toujours :", bool(r)); fermer(r"^(?!.*Edge$)My PDF"); bureau_vu("fin"); dire("  ", icone(), classes(rf"Software\Classes\{cle()}\DefaultIcon"))
+    os.startfile(str(whatsapp)); r = ouvert(whatsapp.stem, 20); photo("rouvert"); dire("  un PDF s'ouvre toujours :", bool(r)); fermer(r"^(?!.*(Edge|Chrome)$)My PDF"); bureau_vu("fin"); dire("  ", icone(), classes(rf"Software\Classes\{cle()}\DefaultIcon"))
 if SEVERE: controle(0)
 dire("\nfini")
