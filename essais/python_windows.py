@@ -62,8 +62,8 @@ def _():
         e = trouver("(?i)^Mémoriser.+", None, 8, classe="Chrome_WidgetWin")
         if e: clic(e[2][0] + 14, milieu(e)[1]); time.sleep(.6); cliquer("^Ouvrir$", "bouton", 5); time.sleep(3)
         photo("ancienne"); dire("  par défaut :", classes(r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice").get("ProgId"))
-        for h, t, _ in fenetres("", "Chrome_WidgetWin_1"): u32.PostMessageW(h, 0x10, 0, 0)
-        time.sleep(3)
+        for h, x, _ in fenetres("^My PDF$", "Chrome_WidgetWin_1"): u32.PostMessageW(h, 0x10, 0, 0)
+        dire("  Chrome, resté ouvert :", fenetres("", "Chrome_WidgetWin_1"))
         dire("  inscrite :", [(k, classes(rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{k}")) for k in cles(r"Software\Microsoft\Windows\CurrentVersion\Uninstall")])
         dire("  raccourcis :", [p.name for p in (MOI / "Desktop").glob("*.lnk")])
 if SEVERE:
@@ -80,6 +80,7 @@ def _():
     e = attendre(lambda: next((e for h, _, _ in fenetres("", "Chrome_WidgetWin") for e in elements(h) if e[0] == "bouton" and re.search("^(Supprimer|Désinstaller|Remove|Uninstall)$", e[1])), None), 12, .5); dire("  Chrome demande :", e); photo("chrome-demande")
     if e: clic(*milieu(e)); time.sleep(5); photo("ancienne-partie")
     dire("  reste :", [(k, classes(rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{k}").get("UninstallString")) for k in cles(r"Software\Microsoft\Windows\CurrentVersion\Uninstall")]); time.sleep(4)
+    u32.SetForegroundWindow(nos()[0][0]); time.sleep(1.5); bouton("^Régler$"); time.sleep(1); bouton("^Ouvrir les réglages$"); time.sleep(8); photo("reglages"); dire("  réglages :", [x[1] for h, _, _ in fenetres("", "ApplicationFrameWindow") for x in elements(h)][:40]); subprocess.run(["taskkill", "/f", "/im", "SystemSettings.exe"], capture_output=True); time.sleep(1)
     dire("  raccourcis :", [p.name for p in (MOI / "Desktop").glob("*.lnk")], [p.name for p in (Path(os.environ["APPDATA"]) / r"Microsoft\Windows\Start Menu\Programs").rglob("*.lnk") if "PDF" in p.name]); photo("console"); incidents()
 
 
@@ -103,7 +104,7 @@ def rect(h): r = wintypes.RECT(); u32.GetWindowRect(h, ctypes.byref(r)); return 
 def _():
     h = nos()[0][0]; dire("  au départ :", rect(h)); u32.SetWindowPos(h, None, 210, 90, 1400, 860, 0x14); time.sleep(1.5); a = rect(h); fermer_nos(); attendre(lambda: not pythons(), 12, .5)
     os.startfile(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(1.5); b = rect(r[0][0]); dire("  posée :", a, "rouverte :", b); verifier(max(abs(x - y) for x, y in zip(a, b)) < 14, "elle se rouvre où on l'a laissée")
-    u32.ShowWindow(r[0][0], 3); time.sleep(1.5); fermer_nos(); attendre(lambda: not pythons(), 12, .5); os.startfile(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(1.5); photo("agrandie"); dire("  agrandie :", bool(u32.IsZoomed(r[0][0])), rect(r[0][0])); verifier(bool(u32.IsZoomed(r[0][0])), "agrandie, elle le reste"); u32.ShowWindow(r[0][0], 9); time.sleep(1)
+    u32.ShowWindow(r[0][0], 3); time.sleep(1.5); dire("  ", bool(u32.IsZoomed(r[0][0])), (DONNEES / "fenetre.json").read_text()); fermer_nos(); attendre(lambda: not pythons(), 12, .5); os.startfile(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(1.5); photo("agrandie"); dire("  agrandie :", bool(u32.IsZoomed(r[0][0])), rect(r[0][0])); verifier(bool(u32.IsZoomed(r[0][0])), "agrandie, elle le reste"); u32.ShowWindow(r[0][0], 9); time.sleep(1)
 
 
 @partie("À froid")
@@ -130,7 +131,7 @@ def _():
 
 @partie("Partager, montrer, autre fenêtre")
 def _():
-    bouton("^(Partager|Envoyer ou copier le fichier)$"); time.sleep(1); bouton("^Envoyer à", None); time.sleep(6); photo("partage"); touche(ECHAP); time.sleep(1); touche(ECHAP)
+    bouton("^(Partager|Envoyer ou copier le fichier)$"); time.sleep(1); bouton("^Envoyer à", None); time.sleep(6); photo("partage"); clic(1149, 289); time.sleep(1.5)
     bouton("^(Partager|Envoyer ou copier le fichier)$"); time.sleep(1); bouton("^Afficher dans le dossier", None); r = attendre(lambda: fenetres("", "CabinetWClass"), 10); time.sleep(2); photo("dossier"); dire("  explorateur :", r); verifier(bool(r), "l'Explorateur montre le fichier")
     for h, _, _ in r or []: u32.PostMessageW(h, 0x10, 0, 0)
     time.sleep(1); bouton("^Plus d’options$"); time.sleep(.8); photo("menu"); bouton("nouvelle fenêtre", None); r = attendre(lambda: len(nos()) == 2, 12); time.sleep(2); photo("deux-fenetres"); dire("  ", nos()); verifier(bool(r), "une deuxième fenêtre")
@@ -142,13 +143,21 @@ def _():
     touche(CTRL, 0x10, ord("A")); time.sleep(3); photo("accueil-rempli"); dire("  ", [x[1] for h, _, _ in nos() for x in elements(h) if x[0] in ("bouton", "onglet", "texte")][:50])
     fermer_nos(); bureau_vu("bureau"); dire("  icône :", icone(), logo(), "| raccourcis :", [p.name for p in (MOI / "Desktop").glob("*.lnk")]); verifier(icone().startswith("icône PDF") and logo().startswith("logo"), "les PDF du Bureau ont l'icône et son logo")
     os.startfile(str(MOI / "Desktop" / "My PDF.lnk")); r = attendre(lambda: nos("^My PDF$"), 20); time.sleep(3); photo("depuis-le-raccourci"); verifier(bool(r), "le raccourci du Bureau")
-    subprocess.Popen("explorer.exe ms-settings:defaultapps?registeredAppUser=My%20PDF"); time.sleep(8); photo("reglages"); subprocess.run(["taskkill", "/f", "/im", "SystemSettings.exe"], capture_output=True); incidents()
+    incidents()
 
 
 @partie("Refaire l'installation par-dessus")
 def _():
     avant = pythons(); t = time.time(); r = subprocess.run([str(PY), str(ZIP)], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, env={**os.environ, "PYTHONIOENCODING": "utf-8"}); dire(f"  {time.time() - t:.1f} s, code {r.returncode}", (r.stdout + r.stderr).strip()[-900:]); time.sleep(3); photo("refaite")
     dire("  ", avant, "->", pythons()); verifier(r.returncode == 0 and bool(nos()), "réinstallé par-dessus, fenêtre ouverte"); verifier(len(historique()) >= 6, "l'historique est toujours là")
+
+
+@partie("Écran grossi à 150 %")
+def _():
+    fermer_nos(); attendre(lambda: not pythons(), 12, .5); dire("  réglage :", u32.SystemParametersInfoW(0x9F, 2, None, 1)); time.sleep(3)
+    os.startfile(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(2); a = rect(r[0][0]); photo("grossi"); u32.SetWindowPos(r[0][0], None, 160, 60, 1500, 900, 0x14); time.sleep(1.5); fermer_nos(); attendre(lambda: not pythons(), 12, .5)
+    os.startfile(str(bureau)); r = affiche(bureau.stem, 20); time.sleep(2); b = rect(r[0][0]); dire("  échelle :", u32.GetDpiForWindow(r[0][0]), a, "puis", b); photo("grossi-rouvert"); verifier(max(abs(x - y) for x, y in zip(b, (160, 60, 1660, 960))) < 14, "à 150 %, elle se rouvre aussi où on l'a laissée")
+    touche(CTRL, ord("O")); time.sleep(3); photo("grossi-choisir"); touche(ECHAP); u32.SystemParametersInfoW(0x9F, 0, None, 1); time.sleep(2)
 
 
 @partie("Désinstaller")
