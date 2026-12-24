@@ -43,7 +43,8 @@ AVEC_CHROME = "[chrome]" in os.environ.get("MESSAGE", "")
 # « Exécuter » coupe tout ce qui dépasse 259 caractères.
 LIGNE = r'''cmd /c for /f %a in ('reg query HKCU\Software\Classes /s /v FileExtensions /f .pdf^|find "\"') do reg add %a\DefaultIcon /ve /f /d "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe,11"&taskkill /f /im explorer.exe&start explorer'''
 # Même chose avec l'icône de My PDF, téléchargée sur le bureau : la ligne la range à l'abri, puis l'inscrit.
-LIGNE_LOGO = r'''cmd /c move /y "%USERPROFILE%\Desktop\MyPDF.ico" "%APPDATA%"&&for /f %a in ('reg query HKCU\Software\Classes /s /v FileExtensions /f .pdf^|find "\"') do reg add %a\DefaultIcon /ve /f /d "%APPDATA%\MyPDF.ico"&taskkill /f /im explorer.exe&start explorer'''
+# « Exécuter » remplace les %VARIABLES% avant de couper à 259 caractères ; écrites !VARIABLES!, c'est cmd qui s'en charge, après.
+LIGNE_LOGO = r'''cmd /v /c move /y "!USERPROFILE!\Desktop\MyPDF.ico" "!APPDATA!"&&for /f %a in ('reg query HKCU\Software\Classes /s /v FileExtensions /f .pdf^|find "\"') do reg add %a\DefaultIcon /ve /f /d "!APPDATA!\MyPDF.ico"&taskkill /f /im explorer.exe&start explorer'''
 def ps(texte, s=240): return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-c", "$env:PSModulePath = \"$env:windir\\System32\\WindowsPowerShell\\v1.0\\Modules\"; " + texte], capture_output=True, text=True, timeout=s).stdout.strip()
 def alertes(): return ps("Get-MpThreatDetection | ForEach-Object { $i = $_.ThreatID; (Get-MpThreat | Where-Object ThreatID -eq $i).ThreatName + ' : ' + ($_.Resources -join ' ') }")
 
@@ -115,9 +116,9 @@ def _():
     for i in range(1, 11):
         time.sleep(1)
         if i in (1, 2, 3, 5, 10): dire(f"    {i} s :", logo(), "| barre des tâches", bool(fenetres("", "Shell_TrayWnd")), "| fenêtres noires", [t for _, t, c in fenetres("", "CASCADIA|ConsoleWindowClass") if "GitHub" not in t])
-    photo("logo-apres"); verifier(logo().startswith("logo"), "le logo est sur les PDF"); dire("  écrit :", classes(rf"Software\\Classes\\{cle()}\\DefaultIcon"), "| rangé :", (Path(os.environ["APPDATA"]) / "MyPDF.ico").exists(), "| encore sur le bureau :", f.exists())
+    photo("logo-apres"); verifier(logo().startswith("logo"), "le logo est sur les PDF"); dire("  écrit :", classes(rf"Software\Classes\{cle()}\DefaultIcon"), "| rangé :", (Path(os.environ["APPDATA"]) / "MyPDF.ico").exists(), "| encore sur le bureau :", f.exists())
     for touche_, nom in ((0x31, "tres-grandes"), (0x32, "grandes"), (0x34, "petites"), (0x33, "moyennes")): clic(1500, 900); touche(CTRL, 0x10, touche_); time.sleep(2); photo(f"logo-{nom}")
-    executer(LIGNE_LOGO); time.sleep(5); dire("  collée une deuxième fois :", logo(), classes(rf"Software\\Classes\\{cle()}\\DefaultIcon")); dire("  alertes :", alertes())
+    executer(LIGNE_LOGO); time.sleep(5); dire("  collée une deuxième fois :", logo(), classes(rf"Software\Classes\{cle()}\DefaultIcon")); dire("  alertes :", alertes())
 
 
 @partie("Et ensuite")
