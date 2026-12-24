@@ -225,7 +225,7 @@ class Pose {
       this.fin();
       await l.app.ouvrir(chemin, false, { page: d.page, haut: d.haut, gauche: d.gauche, zoom: d.zoom, origine: d.origine, source: 'Signé' });
       const n = { ...d, chemin, origineChemin: null, nom: nom(chemin) };
-      const f = feuille('PDF signé', el('div', {}, el('p', {}, `C’est une copie : l’original n’a pas changé. Elle s’appelle « ${nom(chemin)} »${PEUT.web ? ' et t’attend dans tes Téléchargements' : ''}.`),
+      const f = feuille('PDF signé', el('div', {}, el('p', {}, `C’est une copie\u00a0: l’original n’a pas changé. Elle s’appelle «\u00a0${nom(chemin)}\u00a0»${PEUT.web ? ' et t’attend dans tes Téléchargements' : ''}.`),
         ligne('envoyer', 'Partager ce PDF', () => { f.fermer(); partager(n); }), PEUT.copier && ligne('copier', 'Copier le fichier', () => { f.fermer(); copier(chemin); }, 'Colle-le avec Ctrl+V dans un mail ou dans WhatsApp'),
         PEUT.dossier && ligne('dossier', 'Afficher dans le dossier', () => { f.fermer(); hote('montrer', { chemin }); }), ligne('coche', 'Rester dans le document', () => f.fermer())));
     } catch (e) {
