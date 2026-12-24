@@ -162,8 +162,27 @@ else:
     class Page(http.server.SimpleHTTPRequestHandler):
         extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json"}
         def log_message(s, *a): pass
+        def do_POST(s):
+            dire("    page >", s.rfile.read(int(s.headers["Content-Length"])).decode("utf-8", "replace")[:700]); s.send_response(204); s.end_headers()
     class Serveur(socketserver.ThreadingTCPServer): allow_reuse_address = True; daemon_threads = True
     racine = Path(os.environ["TEMP"]) / "enligne"; shutil.rmtree(racine, ignore_errors=True); shutil.copytree(SITE, racine / "mypdf", ignore=shutil.ignore_patterns(".git", ".github", "essais"))
+    (racine / "mypdf" / "journal.js").write_text(r"""
+const raconter = t => fetch('journal', { method: 'POST', body: String(t), keepalive: true }).catch(() => {});
+for (const n of ['error', 'warn']) { const f = console[n]; console[n] = (...a) => { raconter(n + ' : ' + a.map(x => x?.stack ?? x).join(' ')); f.apply(console, a); }; }
+addEventListener('error', e => raconter('erreur : ' + (e.error?.stack ?? e.message)));
+addEventListener('unhandledrejection', e => raconter('promesse : ' + (e.reason?.stack ?? e.reason)));
+raconter('page ouverte, launchQueue : ' + typeof window.launchQueue);
+const q = window.launchQueue, d = q?.setConsumer.bind(q);
+if (q) LaunchQueue.prototype.setConsumer = function (f) {
+  raconter('attend les fichiers');
+  d(async p => {
+    raconter('reçoit : ' + p.targetURL + ' ' + JSON.stringify([...(p.files ?? [])].map(h => [h.kind, h.name])));
+    for (const h of p.files ?? []) try { const g = await h.getFile(); raconter('   ' + g.name + ' ' + g.size + ' ' + (await h.queryPermission())); } catch (e) { raconter('   illisible : ' + e); }
+    return f(p);
+  });
+};
+""", encoding="utf-8")
+    p = racine / "mypdf" / "index.html"; p.write_text(p.read_text(encoding="utf-8").replace("<script", '<script src="journal.js"></script>\n  <script', 1), encoding="utf-8")
     serveur = Serveur(("127.0.0.1", 8123), functools.partial(Page, directory=str(racine))); threading.Thread(target=serveur.serve_forever, daemon=True).start()
     ADRESSE = "http://localhost:8123/mypdf/"
 dire("adresse :", ADRESSE)
@@ -189,7 +208,7 @@ def ouvert(nom, s=25):
 def milieu(e): return (e[2][0] + e[2][2]) / 2, (e[2][1] + e[2][3]) / 2
 def menage():
     """La machine de GitHub ouvre toute seule une fenêtre de Linux, par-dessus tout le reste."""
-    for x in ("wsl.exe", "WindowsTerminal.exe", "wslinstaller.exe"): subprocess.run(["taskkill", "/f", "/im", x], capture_output=True)
+    subprocess.run(["taskkill", "/f", "/im", "wsl.exe"], capture_output=True)
 def voir_app(): return fenetres(r"^(?!.*Edge$)(?!Application install)", "Chrome_WidgetWin_1")
 
 
@@ -213,7 +232,9 @@ def _():
     # Le « Contrôle intelligent des applications » laisse passer ce qui est signé par un éditeur connu.
     for k in prog:
         x = re.match('"(.+?)"', classes(rf"Software\Classes\{k}\shell\open\command").get("", ""))
-        if x: s = subprocess.run(["powershell", "-c", f"$s = Get-AuthenticodeSignature -LiteralPath '{x[1]}'; \"$($s.Status) $($s.SignerCertificate.Subject)\""], capture_output=True, text=True).stdout.strip(); dire("  lanceur :", Path(x[1]).name, s); verifier(s.startswith("Valid") and "Microsoft Corporation" in s, "le lanceur est signé par Microsoft")
+        if not x: continue
+        s = subprocess.run(["powershell", "-NoProfile", "-c", f"$s = Get-AuthenticodeSignature -LiteralPath '{x[1]}'; $s.Status; $s.SignerCertificate.Subject; $s.StatusMessage"], capture_output=True, text=True); dire("  lanceur :", Path(x[1]).name, s.stdout.split("\n"), s.stderr[:300])
+        verifier("Valid" in s.stdout and "Microsoft Corporation" in s.stdout, "le lanceur est signé par Microsoft")
     menu = Path(os.environ["APPDATA"]) / r"Microsoft\Windows\Start Menu\Programs"
     dire("  raccourcis :", [str(p.relative_to(menu)) for p in menu.rglob("*.lnk") if "PDF" in p.name], [p.name for p in (MOI / "Desktop").glob("*.lnk")])
     verifier(any(classes(rf"Software\Classes\{k}\Application").get("ApplicationName") == "My PDF" for k in prog), "Windows sait que My PDF ouvre les PDF")
@@ -227,9 +248,10 @@ def _():
     mypdf, toujours = (milieu(next(e for e in l if re.search(m, e[1]))) for m in ("^My PDF", "^(Always|Toujours)$")) if l else ((828, 450), (858, 822))
     clic(*mypdf); time.sleep(1); photo("my-pdf-choisie"); t = time.time(); clic(*toujours); time.sleep(5); photo("premier-pdf")
     dire("  fenêtres :", fenetres("", "Chrome_WidgetWin")); inventaire(r"^(?!.*Edge$)", "Chrome_WidgetWin", 45)
-    e = trouver("^(Autoriser|Ouvrir|Allow|Open)$", "bouton", 3)
-    if e: dire("  Edge demande encore :", e); clic(*milieu(e)); time.sleep(3); photo("apres-question")
-    verifier(bool(ouvert(bureau.stem)), "le PDF du Bureau s'ouvre dans My PDF")
+    e = trouver("^Mémoriser mon choix", None, 5); dire("  Edge demande encore :", e)
+    if e:
+        clic(e[2][0] + 14, milieu(e)[1]); time.sleep(.6); photo("memoriser"); cliquer("^Ouvrir$", "bouton", 5); time.sleep(3); photo("apres-question")
+    verifier(bool(ouvert(bureau.stem, 12)), "le PDF du Bureau s'ouvre dans My PDF")
 
 
 @partie("Double-clics")
