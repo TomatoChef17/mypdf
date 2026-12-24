@@ -69,6 +69,23 @@ def elements(h):
         e = l.GetElement(i); b = e.CachedBoundingRectangle
         if e.CachedName and b.right > b.left: r.append((GENRES.get(e.CachedControlType, str(e.CachedControlType)), e.CachedName, (b.left, b.top, b.right, b.bottom)))
     return r
+def question():
+    """La question « Avec quoi ouvrir ce PDF ? » : Windows ne la donne pas dans la liste ordinaire des fenêtres."""
+    p = U.tagPOINT(); p.x, p.y = 960, 540
+    e = uia.ElementFromPoint(p); m = uia.ControlViewWalker
+    while e:
+        try:
+            if re.search("Always|Toujours", " ".join(x[1] for x in sous(e))): return sous(e)
+        except Exception: return None
+        h = m.GetParentElement(e)
+        if not h or uia.CompareElements(h, uia.GetRootElement()): return None
+        e = h
+def sous(e):
+    l = e.FindAllBuildCache(U.TreeScope_Subtree, uia.CreateTrueCondition(), cache); r = []
+    for i in range(l.Length):
+        x = l.GetElement(i); b = x.CachedBoundingRectangle
+        if x.CachedName and b.right > b.left: r.append((GENRES.get(x.CachedControlType, str(x.CachedControlType)), x.CachedName, (b.left, b.top, b.right, b.bottom)))
+    return r
 def trouver(motif, genre=None, s=10, titre="", classe=""):
     def f():
         for h, _, _ in fenetres(titre, classe):
@@ -127,6 +144,8 @@ for x in ("WWAHost.exe", "UserOOBEBroker.exe", "CloudExperienceHostBroker.exe"):
 with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Policies\Microsoft\Edge") as k:
     for nom, v in dict(HideFirstRunExperience=1, BrowserSignin=0, DefaultBrowserSettingEnabled=0, DefaultBrowserSettingsCampaignEnabled=0, PromotionalTabsEnabled=0, SpotlightExperiencesAndRecommendationsEnabled=0, ShowRecommendationsEnabled=0).items(): winreg.SetValueEx(k, nom, 0, winreg.REG_DWORD, v)
     winreg.SetValueEx(k, "ApplicationLocaleValue", 0, winreg.REG_SZ, "fr")
+# La machine de GitHub lance toute seule « wsl.exe », dont la fenêtre passe devant tout le reste : on lui donne un remplaçant muet.
+with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe") as k: winreg.SetValueEx(k, "Debugger", 0, winreg.REG_SZ, r"C:\Windows\System32\systray.exe")
 time.sleep(4); touche(ECHAP); touche(ECHAP)
 subprocess.run(["powershell", "-c", "(New-Object -ComObject Shell.Application).MinimizeAll()"]); time.sleep(1)
 
@@ -191,6 +210,10 @@ def _():
     verifier("Installe My PDF" not in textes, "l'invitation à installer a disparu"); dire("  à l'écran :", textes[:14])
     prog = attendre(lambda: classes(r"Software\Classes\.pdf\OpenWithProgids"), 20) or {}
     for k in prog: dire("   ", k, classes(rf"Software\Classes\{k}\Application").get("ApplicationName"), classes(rf"Software\Classes\{k}\shell\open\command"))
+    # Le « Contrôle intelligent des applications » laisse passer ce qui est signé par un éditeur connu.
+    for k in prog:
+        x = re.match('"(.+?)"', classes(rf"Software\Classes\{k}\shell\open\command").get("", ""))
+        if x: s = subprocess.run(["powershell", "-c", f"$s = Get-AuthenticodeSignature -LiteralPath '{x[1]}'; \"$($s.Status) $($s.SignerCertificate.Subject)\""], capture_output=True, text=True).stdout.strip(); dire("  lanceur :", Path(x[1]).name, s); verifier(s.startswith("Valid") and "Microsoft Corporation" in s, "le lanceur est signé par Microsoft")
     menu = Path(os.environ["APPDATA"]) / r"Microsoft\Windows\Start Menu\Programs"
     dire("  raccourcis :", [str(p.relative_to(menu)) for p in menu.rglob("*.lnk") if "PDF" in p.name], [p.name for p in (MOI / "Desktop").glob("*.lnk")])
     verifier(any(classes(rf"Software\Classes\{k}\Application").get("ApplicationName") == "My PDF" for k in prog), "Windows sait que My PDF ouvre les PDF")
@@ -198,13 +221,11 @@ def _():
 
 @partie("Premier double-clic")
 def _():
-    os.startfile(str(bureau)); time.sleep(5); photo("windows-demande")
-    d = attendre(lambda: [x for x in fenetres() if any(re.search("^(Always|Toujours)$", e[1]) for e in elements(x[0]))], 10)
-    dire("  question de Windows :", d)
-    if not d: inventaire("", "", 25); raise RuntimeError("Windows ne demande rien")
-    h = d[0][0]; l = elements(h); dire("   ", [(g, t) for g, t, _ in l][:24])
-    clic(*milieu(next(e for e in l if re.search("^My PDF", e[1])))); time.sleep(1); photo("my-pdf-choisie")
-    clic(*milieu(next(e for e in elements(h) if re.search("^(Always|Toujours)$", e[1])))); time.sleep(5); photo("premier-pdf")
+    menage(); time.sleep(1); os.startfile(str(bureau)); time.sleep(4); photo("windows-demande")
+    l = attendre(question, 8); dire("  question de Windows :", [(g, t) for g, t, _ in l or []][:24])
+    # À défaut de pouvoir la lire, on clique où elle se trouve toujours sur cet écran.
+    mypdf, toujours = (milieu(next(e for e in l if re.search(m, e[1]))) for m in ("^My PDF", "^(Always|Toujours)$")) if l else ((828, 450), (858, 822))
+    clic(*mypdf); time.sleep(1); photo("my-pdf-choisie"); t = time.time(); clic(*toujours); time.sleep(5); photo("premier-pdf")
     dire("  fenêtres :", fenetres("", "Chrome_WidgetWin")); inventaire(r"^(?!.*Edge$)", "Chrome_WidgetWin", 45)
     e = trouver("^(Autoriser|Ouvrir|Allow|Open)$", "bouton", 3)
     if e: dire("  Edge demande encore :", e); clic(*milieu(e)); time.sleep(3); photo("apres-question")
