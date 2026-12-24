@@ -23,7 +23,7 @@ def remettre():
 
 # Sans cela, cette machine jamais configurée ressort son écran de bienvenue dès que le bureau redémarre.
 with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Policies\Microsoft\Windows\OOBE") as k: winreg.SetValueEx(k, "DisablePrivacyExperience", 0, winreg.REG_DWORD, 1)
-LIGNE = r"""cmd /c for /f %a in ('reg query HKCU\Software\Classes\.pdf\OpenWithProgids^|find "MSEdge."') do reg add HKCU\Software\Classes\%a\DefaultIcon /ve /f /d "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe,11"&taskkill /f /im explorer.exe&explorer"""
+LIGNE = r"""cmd /c for /f %a in ('reg query HKCU\Software\Classes\.pdf\OpenWithProgids^|find "MSEdge"') do reg add HKCU\Software\Classes\%a\DefaultIcon /ve /f /d "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe,11"&taskkill /f /im explorer.exe&start explorer"""
 def ps(texte, s=240): return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-c", "$env:PSModulePath = \"$env:windir\\System32\\WindowsPowerShell\\v1.0\\Modules\"; " + texte], capture_output=True, text=True, timeout=s).stdout.strip()
 def alertes(): return ps("Get-MpThreatDetection | ForEach-Object { $i = $_.ThreatID; (Get-MpThreat | Where-Object ThreatID -eq $i).ThreatName + ' : ' + ($_.Resources -join ' ') }")
 
@@ -52,11 +52,12 @@ def _():
 
 @partie("La ligne")
 def _():
-    dire("  longueur :", len(LIGNE), "| avant :", icone(), "| alertes :", alertes()); executer(LIGNE)
+    dire("  longueur :", len(LIGNE), "| avant :", icone(), ""); executer(LIGNE)
     for i in range(1, 15):
         time.sleep(1)
         if i in (1, 2, 3, 5, 8, 14): photo(f"ligne-{i}"); dire(f"    {i} s : barre des tâches {bool(fenetres('', 'Shell_TrayWnd'))}, {icone()}, dossiers ouverts {[t for _, t, c in fenetres('', 'CabinetWClass')]}, bienvenue {[t for _, t, c in fenetres('(?i)privacy|setup|experience')]}")
-    verifier("pas" not in icone(), "l'icône PDF est là"); time.sleep(20); dire("  alertes après :", alertes())
+    verifier("pas" not in icone(), "l'icône PDF est là"); noires = [t for _, t, c in fenetres("", "CASCADIA|ConsoleWindowClass") if "GitHub" not in t]; verifier(not noires, f"aucune fenêtre noire ne reste ouverte {noires}")
+    if SEVERE: time.sleep(20); dire("  alertes après :", alertes())
 
 
 @partie("Et ensuite")
