@@ -42,6 +42,8 @@ with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Policies\Microsoft\W
 AVEC_CHROME = "[chrome]" in os.environ.get("MESSAGE", "")
 # « Exécuter » coupe tout ce qui dépasse 259 caractères.
 LIGNE = r'''cmd /c for /f %a in ('reg query HKCU\Software\Classes /s /v FileExtensions /f .pdf^|find "\"') do reg add %a\DefaultIcon /ve /f /d "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe,11"&taskkill /f /im explorer.exe&start explorer'''
+# Même chose avec l'icône de My PDF, téléchargée sur le bureau : la ligne la range à l'abri, puis l'inscrit.
+LIGNE_LOGO = r'''cmd /c move /y "%USERPROFILE%\Desktop\MyPDF.ico" "%APPDATA%"&&for /f %a in ('reg query HKCU\Software\Classes /s /v FileExtensions /f .pdf^|find "\"') do reg add %a\DefaultIcon /ve /f /d "%APPDATA%\MyPDF.ico"&taskkill /f /im explorer.exe&start explorer'''
 def ps(texte, s=240): return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-c", "$env:PSModulePath = \"$env:windir\\System32\\WindowsPowerShell\\v1.0\\Modules\"; " + texte], capture_output=True, text=True, timeout=s).stdout.strip()
 def alertes(): return ps("Get-MpThreatDetection | ForEach-Object { $i = $_.ThreatID; (Get-MpThreat | Where-Object ThreatID -eq $i).ThreatName + ' : ' + ($_.Resources -join ' ') }")
 
@@ -98,8 +100,28 @@ def _():
     verifier(icone().startswith("icône PDF"), "l'icône PDF est là"); dire("  écrit :", classes(rf"Software\Classes\{cle()}\DefaultIcon")); time.sleep(10); dire("  alertes :", alertes())
 
 
+def logo():
+    """Le marque-page jaune du logo se voit-il sur l'icône du PDF ?"""
+    g = [b for h, _, _ in fenetres("", "Progman|WorkerW") for t, nom, b in elements(h) if t == "ligne" and nom.startswith("Dossier mixte")]
+    if not g: return "introuvable"
+    a, b, c, d = g[0]; px = list(ImageGrab.grab().crop((a, b, c, d - 20)).convert("RGB").getdata()); j = sum(p[0] > 225 and p[1] > 185 and p[2] < 110 for p in px)
+    return f"logo ({j})" if j > 5 else f"pas de logo ({j})"
+
+
+@partie("La ligne du logo")
+def _():
+    f = MOI / "Desktop" / "MyPDF.ico"; shutil.copyfile(Path(__file__).with_name("MyPDF.ico"), f); open(f"{f}:Zone.Identifier", "w").write("[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://claude.ai/\r\n"); time.sleep(3)
+    bureau_vu("logo-avant"); dire("  longueur :", len(LIGNE_LOGO), "| avant :", logo()); executer(LIGNE_LOGO)
+    for i in range(1, 11):
+        time.sleep(1)
+        if i in (1, 2, 3, 5, 10): dire(f"    {i} s :", logo(), "| barre des tâches", bool(fenetres("", "Shell_TrayWnd")), "| fenêtres noires", [t for _, t, c in fenetres("", "CASCADIA|ConsoleWindowClass") if "GitHub" not in t])
+    photo("logo-apres"); verifier(logo().startswith("logo"), "le logo est sur les PDF"); dire("  écrit :", classes(rf"Software\\Classes\\{cle()}\\DefaultIcon"), "| rangé :", (Path(os.environ["APPDATA"]) / "MyPDF.ico").exists(), "| encore sur le bureau :", f.exists())
+    for touche_, nom in ((0x31, "tres-grandes"), (0x32, "grandes"), (0x34, "petites"), (0x33, "moyennes")): clic(1500, 900); touche(CTRL, 0x10, touche_); time.sleep(2); photo(f"logo-{nom}")
+    executer(LIGNE_LOGO); time.sleep(5); dire("  collée une deuxième fois :", logo(), classes(rf"Software\\Classes\\{cle()}\\DefaultIcon")); dire("  alertes :", alertes())
+
+
 @partie("Et ensuite")
 def _():
-    os.startfile(str(whatsapp)); r = ouvert(whatsapp.stem, 20); photo("rouvert"); dire("  un PDF s'ouvre toujours :", bool(r)); fermer(r"^(?!.*(Edge|Chrome)$)My PDF"); bureau_vu("fin"); dire("  ", icone(), classes(rf"Software\Classes\{cle()}\DefaultIcon"))
+    os.startfile(str(whatsapp)); r = ouvert(whatsapp.stem, 20); photo("rouvert"); dire("  ", logo()); dire("  un PDF s'ouvre toujours :", bool(r)); fermer(r"^(?!.*(Edge|Chrome)$)My PDF"); bureau_vu("fin"); dire("  ", icone(), classes(rf"Software\Classes\{cle()}\DefaultIcon"))
 if SEVERE: controle(0)
 dire("\nfini")
