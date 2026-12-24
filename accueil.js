@@ -50,7 +50,7 @@ export async function savoirDefaut() {
 let prevu;
 export function rafraichir() {
   cancelAnimationFrame(prevu);
-  prevu = requestAnimationFrame(() => { if (!racine.hidden) { peindreGauche(); lister(); } });
+  prevu = requestAnimationFrame(() => { if (gauche && !racine.hidden) { peindreGauche(); lister(); } });
 }
 
 // --- Colonne de gauche --------------------------------------------------------------------------
@@ -107,14 +107,15 @@ function installer() {
 const etapes = (...l) => el('ol.etapes', {}, ...l.map(m => el('li', {}, el('span', {}, ...m))));
 function regler() {
   if (PEUT.web) {
-    const f = feuille('Ouvrir tes PDF avec My PDF', el('div', {}, el('p', {}, 'À faire une seule fois :'),
-      etapes(['Double-clique sur un PDF : Windows demande avec quoi l’ouvrir'], ['Choisis ', el('b', {}, 'My PDF'), ', puis ', el('b', {}, 'Toujours')]),
-      el('p', {}, 'Windows ne demande rien ? Clic droit sur le PDF, ', el('b', {}, 'Ouvrir avec'), ', puis ', el('b', {}, 'Choisir une autre application'), '.'),
+    const f = feuille('Ouvrir tes PDF avec My PDF', el('div', {}, el('p', {}, 'À faire une seule fois\u00a0:'),
+      etapes(['Double-clique sur un PDF\u00a0: Windows demande avec quoi l’ouvrir'], ['Choisis ', el('b', {}, 'My PDF'), ', puis ', el('b', {}, 'Toujours')],
+        ['Le navigateur vérifie\u00a0: coche ', el('b', {}, 'Mémoriser mon choix'), ', puis ', el('b', {}, 'Ouvrir')]),
+      el('p', {}, 'Windows ne demande rien\u00a0? Clic droit sur le PDF, ', el('b', {}, 'Ouvrir avec'), ', puis ', el('b', {}, 'Choisir une autre application'), '.'),
       el('div.boutons', {}, bouton('J’ai compris', () => f.fermer(), true))));
     return;
   }
   const f = feuille('Ouvrir tes PDF avec My PDF', el('div', {},
-    el('p', {}, 'Windows demande que ce choix vienne de toi. Sa page de réglages va s’ouvrir :'),
+    el('p', {}, 'Windows demande que ce choix vienne de toi. Sa page de réglages va s’ouvrir\u00a0:'),
     etapes(['Clique sur la ligne ', el('b', {}, '.pdf')], ['Choisis ', el('b', {}, 'My PDF')], ['Valide avec ', el('b', {}, 'Définir par défaut')]),
     el('div.boutons', {}, bouton('Annuler', () => f.fermer()), bouton('Ouvrir les réglages', () => { f.fermer(); hote('reglerDefaut'); }, true))));
 }
@@ -147,11 +148,11 @@ function lister() {
 
 function peindreListe(total) {
   if (!choisis.length) {
-    liste.replaceChildren(el('div.vide', {}, demande ? el('p', {}, `Aucun document ne correspond à « ${demande} »`)
+    liste.replaceChildren(el('div.vide', {}, demande ? el('p', {}, `Aucun document ne correspond à «\u00a0${demande}\u00a0»`)
       : donnees.cherche ? el('p', {}, 'Recherche des PDF du PC…')
         : total ? el('p', {}, 'Aucun document dans cette catégorie')
           : [el('img', { src: 'images/logo.png', alt: '', width: 96, height: 96 }), el('h2', {}, 'Tes PDF arriveront ici'),
-            el('p', {}, 'Double-clique sur un PDF, dépose-le dans cette fenêtre, ou clique sur « Ouvrir un PDF ».')]));
+            el('p', {}, 'Double-clique sur un PDF, dépose-le dans cette fenêtre, ou clique sur «\u00a0Ouvrir un PDF\u00a0».')]));
     return;
   }
   const frag = [], neuves = new Map();

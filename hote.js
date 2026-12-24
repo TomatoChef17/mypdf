@@ -180,7 +180,8 @@ const faire = {
       for (const h of p.files ?? []) try { l.push(await recevoir(await h.getFile())); } catch (e) { console.error(e); }
       if (!l.length) return;
       garder('lancee', '1');
-      prevenir('ouvrir', l);
+      // Selon l'ordinateur, Edge annonce parfois deux fois le même fichier.
+      prevenir('ouvrir', [...new Set(l)]);
     });
     return [];
   },
