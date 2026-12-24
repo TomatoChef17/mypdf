@@ -104,18 +104,18 @@ function installer() {
       : el('p', {}, 'Clique sur l’icône d’installation, à droite dans la barre d’adresse du navigateur.'));
 }
 
+const etapes = (...l) => el('ol.etapes', {}, ...l.map(m => el('li', {}, el('span', {}, ...m))));
 function regler() {
   if (PEUT.web) {
     const f = feuille('Ouvrir tes PDF avec My PDF', el('div', {}, el('p', {}, 'À faire une seule fois :'),
-      el('ol.etapes', {}, el('li', {}, 'Double-clique sur un PDF : Windows demande avec quoi l’ouvrir'), el('li', {}, 'Choisis ', el('b', {}, 'My PDF'), ', puis ', el('b', {}, 'Toujours'))),
+      etapes(['Double-clique sur un PDF : Windows demande avec quoi l’ouvrir'], ['Choisis ', el('b', {}, 'My PDF'), ', puis ', el('b', {}, 'Toujours')]),
       el('p', {}, 'Windows ne demande rien ? Clic droit sur le PDF, ', el('b', {}, 'Ouvrir avec'), ', puis ', el('b', {}, 'Choisir une autre application'), '.'),
       el('div.boutons', {}, bouton('J’ai compris', () => f.fermer(), true))));
     return;
   }
   const f = feuille('Ouvrir tes PDF avec My PDF', el('div', {},
     el('p', {}, 'Windows demande que ce choix vienne de toi. Sa page de réglages va s’ouvrir :'),
-    el('ol.etapes', {}, el('li', {}, 'Clique sur la ligne ', el('b', {}, '.pdf')), el('li', {}, 'Choisis ', el('b', {}, 'My PDF')),
-      el('li', {}, 'Valide avec ', el('b', {}, 'Définir par défaut'))),
+    etapes(['Clique sur la ligne ', el('b', {}, '.pdf')], ['Choisis ', el('b', {}, 'My PDF')], ['Valide avec ', el('b', {}, 'Définir par défaut')]),
     el('div.boutons', {}, bouton('Annuler', () => f.fermer()), bouton('Ouvrir les réglages', () => { f.fermer(); hote('reglerDefaut'); }, true))));
 }
 
