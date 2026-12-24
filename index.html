@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lire et signer ses PDF. Tout reste sur ton PC.">
+<meta name="theme-color" content="#f9f3f2">
+<title>My PDF</title>
+<link rel="icon" href="icones/96.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="pdfjs/pdf_viewer.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="onglets" hidden></nav>
+<main id="accueil"></main>
+<div id="lecteurs"></div>
+<div id="calques"></div>
+<div id="messages" aria-live="polite"></div>
+<div id="impression"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

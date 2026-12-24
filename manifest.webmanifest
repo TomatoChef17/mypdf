@@ -1,0 +1,31 @@
+{
+  "id": "/mypdf/",
+  "name": "My PDF",
+  "short_name": "My PDF",
+  "description": "Lire et signer ses PDF",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f9f3f2",
+  "theme_color": "#f9f3f2",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "icones/48.png", "sizes": "48x48", "type": "image/png" },
+    { "src": "icones/96.png", "sizes": "96x96", "type": "image/png" },
+    { "src": "icones/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/256.png", "sizes": "256x256", "type": "image/png" },
+    { "src": "icones/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/plein-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": { "application/pdf": [".pdf"] },
+      "icons": [{ "src": "icones/document-256.png", "sizes": "256x256", "type": "image/png" }],
+      "launch_type": "single-client"
+    }
+  ],
+  "launch_handler": { "client_mode": ["focus-existing", "auto"] }
+}
