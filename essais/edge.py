@@ -203,9 +203,6 @@ def ouvert(nom, s=25):
     return attendre(lambda: any(g == "50030" and t == nom for h, _, _ in fenetres(r"^(?!.*Edge$)", "Chrome_WidgetWin_1") for g, t, _ in elements(h)), s)
 
 
-# --- Comme une personne ----------------------------------------------------------------------------
-
-def milieu(e): return (e[2][0] + e[2][2]) / 2, (e[2][1] + e[2][3]) / 2
 def controle(etat):
     """Le « Contrôle intelligent des applications » de Windows 11, comme sur le PC qui a refusé le programme : 1 bloque, 0 dort."""
     subprocess.run(["reg", "add", r"HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy", "/v", "VerifiedAndReputablePolicyState", "/t", "REG_DWORD", "/d", str(etat), "/f"], capture_output=True)
@@ -225,6 +222,9 @@ if SEVERE:
     dire("\nContrôle intelligent des applications"); dire("  témoin, avant :", temoin()); controle(1); t = temoin(); dire("  témoin, après :", t); verifier(t.startswith("refusé"), "Windows refuse un programme inconnu")
 
 
+# --- Comme une personne ----------------------------------------------------------------------------
+
+def milieu(e): return (e[2][0] + e[2][2]) / 2, (e[2][1] + e[2][3]) / 2
 installe = 0
 def menage():
     """La machine de GitHub ouvre toute seule une fenêtre de Linux, par-dessus tout le reste."""

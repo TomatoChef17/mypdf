@@ -1,26 +1,7 @@
-"""Quelle icône Windows donne-t-il aux fichiers d'une application web installée par Edge ? Installe la même petite application
-avec plusieurs façons de déclarer l'icône de ses documents, et photographie le bureau. Mêmes arguments que edge.py."""
-import json
+"""Quand Edge installe My PDF sans créer de paquet Windows, il écrit « ,0 » à la place de l'icône des PDF : ils deviennent des pages blanches.
+Colle dans « Exécuter » la ligne qui répare, relance le bureau et regarde l'icône. Mêmes arguments que edge.py."""
 from pathlib import Path
 exec(compile(Path(__file__).with_name("edge.py").read_text(encoding="utf-8").split("# --- Comme une personne")[0], "edge.py", "exec"))
-
-D = "icones/document-256.png"
-FACONS = {
-    "a": ("comme aujourd'hui : une image de 256", [{"src": D, "sizes": "256x256", "type": "image/png"}]),
-    "b": ("rien de déclaré", None),
-    "c": ("toutes les tailles", [{"src": f"doc/{t}.png", "sizes": f"{t}x{t}", "type": "image/png"} for t in (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)]),
-    "d": ("un fichier .ico", [{"src": "doc/document.ico", "sizes": "16x16 20x20 24x24 32x32 40x40 48x48 64x64 96x96 128x128 256x256", "type": "image/x-icon"}]),
-    "e": ("48 et 256, usage précisé", [{"src": f"doc/{t}.png", "sizes": f"{t}x{t}", "type": "image/png", "purpose": "any"} for t in (48, 256)]),
-}
-base = racine / "mypdf"
-for x, (_, icones) in FACONS.items():
-    d = racine / x; d.mkdir(); shutil.copytree(base / "icones", d / "icones"); shutil.copytree(Path(__file__).parent / "doc", d / "doc")
-    f = {"action": "./", "accept": {f"application/x-essai-{x}": [f".pdf{x}"]}}
-    if icones: f["icons"] = icones
-    m = json.loads((base / "manifest.webmanifest").read_text(encoding="utf-8")); m.update(id=f"/{x}/", name=f"Essai {x.upper()}", short_name=f"Essai {x.upper()}", file_handlers=[f]); m.pop("launch_handler", None)
-    (d / "manifest.webmanifest").write_text(json.dumps(m), encoding="utf-8")
-    (d / "index.html").write_text(f'<!doctype html><meta charset="utf-8"><title>Essai {x.upper()}</title><link rel="manifest" href="manifest.webmanifest"><h1>Essai {x.upper()}</h1><button id="b" style="font-size:30px" hidden>Installer</button><script src="i.js"></script>', encoding="utf-8")
-    (d / "i.js").write_text("addEventListener('beforeinstallprompt', e => { e.preventDefault(); b.hidden = false; b.onclick = () => e.prompt(); });", encoding="utf-8")
 
 
 def milieu(e): return (e[2][0] + e[2][2]) / 2, (e[2][1] + e[2][3]) / 2
@@ -45,44 +26,56 @@ def fermer(titre):
     time.sleep(1)
 def bureau_vu(nom):
     subprocess.run(["powershell", "-NoProfile", "-c", "(New-Object -ComObject Shell.Application).MinimizeAll()"]); time.sleep(2.5); photo(nom)
-def paquets(): 
-    l = subprocess.run(["powershell", "-NoProfile", "-c", "Get-AppxPackage | Where-Object { $_.Name -match 'localhost' } | ForEach-Object { $_.InstallLocation }"], capture_output=True, text=True).stdout.split("\n")
-    return [Path(x.strip()) for x in l if x.strip()]
+def cle(): return classes(r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice").get("ProgId")
+def executer(ligne):
+    subprocess.run(["clip.exe"], input=ligne.encode("utf-16-le")); touche(0x5B, ord("R")); time.sleep(1.5); touche(CTRL, ord("V")); time.sleep(.6); touche(ENTREE)
+def icone():
+    """Rouge au milieu : l'icône PDF est là ; blanc : elle n'y est pas."""
+    g = [b for h, _, _ in fenetres("", "Progman|WorkerW") for t, nom, b in elements(h) if t == "ligne" and nom.startswith("Dossier mixte")]
+    if not g: return "introuvable"
+    a, b, c, d = g[0]; im = ImageGrab.grab().crop((a, b, c, d - 20)).convert("RGB"); px = list(im.getdata()); r = sum(p[0] > 180 and p[1] < 70 and p[2] < 90 for p in px)
+    return f"icône PDF ({r})" if r > 60 else f"pas d'icône PDF ({r})"
 
 
-@partie("Installation des essais")
+# Sans cela, cette machine jamais configurée ressort son écran de bienvenue dès que le bureau redémarre.
+with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Policies\Microsoft\Windows\OOBE") as k: winreg.SetValueEx(k, "DisablePrivacyExperience", 0, winreg.REG_DWORD, 1)
+# « Exécuter » coupe tout ce qui dépasse 259 caractères.
+LIGNE = r'''cmd /c for /f %a in ('reg query HKCU\Software\Classes\.pdf\OpenWithProgids^|find "MSEdge."') do reg add HKCU\Software\Classes\%a\DefaultIcon /ve /f /d "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe,11"'''
+def ps(texte, s=240): return subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-c", "$env:PSModulePath = \"$env:windir\\System32\\WindowsPowerShell\\v1.0\\Modules\"; " + texte], capture_output=True, text=True, timeout=s).stdout.strip()
+def alertes(): return ps("Get-MpThreatDetection | ForEach-Object { $i = $_.ThreatID; (Get-MpThreat | Where-Object ThreatID -eq $i).ThreatName + ' : ' + ($_.Resources -join ' ') }")
+
+
+@partie("Antivirus")
 def _():
-    for x, (quoi, _) in FACONS.items():
-        dire(f"  {x.upper()} : {quoi}"); installer(f"http://localhost:8123/{x}/", f"Essai {x.upper()}"); fermer(f"Essai {x.upper()}|Application install")
-    attendre(lambda: all(classes(rf"Software\Classes\.pdf{x}\OpenWithProgids") for x in FACONS), 60)
-    for x, (quoi, _) in FACONS.items():
-        prog = list(classes(rf"Software\Classes\.pdf{x}\OpenWithProgids")); dire(f"\n  {x.upper()} ({quoi}) :", prog)
-        for k in prog:
-            arbre(rf"Software\Classes\{k}")
-            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"Software\Classes\.pdf{x}") as c: winreg.SetValueEx(c, "", 0, winreg.REG_SZ, k)
-        (MOI / "Desktop" / f"Essai {x.upper()}.pdf{x}").write_bytes(b"%PDF-1.4")
-    for i, d in enumerate(paquets()):
-        dire(f"\n  paquet {d.name}"); 
-        try:
-            for f in sorted(d.rglob("*")): dire("     ", f.relative_to(d), f.stat().st_size if f.is_file() else "")
-            shutil.copytree(d, SORTIE / f"paquet-{i}", copy_function=shutil.copyfile)
-        except Exception as e: dire("     ", e)
-    dossiers = LOCAL / r"Microsoft\Edge\User Data\Default\Web Applications"
-    dire("\n  dossiers d'Edge :"); 
-    for f in sorted(dossiers.rglob("*")):
-        if f.is_file(): dire("     ", f.relative_to(dossiers), f.stat().st_size)
-    ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None); time.sleep(3); bureau_vu("bureau-essais")
+    dire("  ", ps(r"""
+        foreach ($x in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $x }
+        for ($i = 0; $i -lt 20; $i++) {
+          try { Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -DisableRealtimeMonitoring $false -DisableIOAVProtection $false -DisableBehaviorMonitoring $false -DisableScriptScanning $false -ErrorAction Stop } catch { }
+          Start-Sleep 5; $e = Get-MpComputerStatus; if ($e.RealTimeProtectionEnabled -and $e.BehaviorMonitorEnabled) { break }
+        }
+        "temps réel $($e.RealTimeProtectionEnabled), comportement $($e.BehaviorMonitorEnabled), signatures du $($e.AntivirusSignatureLastUpdated), nuage $((Get-MpPreference).MAPSReporting)"
+        try { Invoke-WebRequest https://secure.eicar.org/eicar.com.txt -OutFile "$env:TEMP\temoin.txt" -UseBasicParsing; Start-Sleep 4; $null = Get-Content "$env:TEMP\temoin.txt" -ErrorAction Stop; 'témoin PASSÉ' } catch { "témoin arrêté : $($_.Exception.Message)" }"""))
 
 
-@partie("Le vrai My PDF")
+@partie("Installation et choix")
 def _():
-    installer(ADRESSE, "My PDF"); fermer("Application install"); time.sleep(3); bureau_vu("avant-le-choix")
+    installer(ADRESSE, "My PDF"); fermer("Application install"); time.sleep(2)
     os.startfile(str(bureau)); time.sleep(4); l = attendre(question, 8)
     mypdf, toujours = (milieu(next(e for e in l if re.search(m, e[1]))) for m in ("^My PDF", "^(Always|Toujours)$")) if l else ((828, 450), (858, 822))
-    clic(*mypdf); time.sleep(1); clic(*toujours); time.sleep(5); photo("question-edge")
-    e = trouver("^Mémoriser mon choix", None, 5)
+    clic(*mypdf); time.sleep(1); clic(*toujours); time.sleep(5); e = trouver("^Mémoriser mon choix", None, 5)
     if e: clic(e[2][0] + 14, milieu(e)[1]); time.sleep(.6); clic(*milieu(trouver("^Ouvrir$", "bouton", 5))); time.sleep(4)
-    for k in classes(r"Software\Classes\.pdf\OpenWithProgids"): dire("   ", k); arbre(rf"Software\Classes\{k}")
-    dire("  choix :", classes(r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice"), classes(r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoiceLatest\ProgId"))
-    bureau_vu("apres-le-choix")
+    fermer(r"^(?!.*Edge$)My PDF"); bureau_vu("depart"); dire("  ", cle(), icone())
+
+
+@partie("La ligne")
+def _():
+    dire("  longueur :", len(LIGNE), "| avant :", icone()); executer(LIGNE); time.sleep(3); photo("ligne"); dire("  écrit :", classes(rf"Software\Classes\{cle()}\DefaultIcon"))
+    subprocess.run(["taskkill", "/f", "/im", "explorer.exe"], capture_output=True); time.sleep(1); subprocess.Popen(["explorer.exe"]); time.sleep(10); photo("bureau-relance")
+    verifier("pas" not in icone(), "l'icône PDF est là"); time.sleep(10); dire("  alertes :", alertes())
+
+
+@partie("Et ensuite")
+def _():
+    os.startfile(str(whatsapp)); r = ouvert(whatsapp.stem, 20); photo("rouvert"); dire("  un PDF s'ouvre toujours :", bool(r)); fermer(r"^(?!.*Edge$)My PDF"); bureau_vu("fin"); dire("  ", icone(), classes(rf"Software\Classes\{cle()}\DefaultIcon"))
+if SEVERE: controle(0)
 dire("\nfini")
