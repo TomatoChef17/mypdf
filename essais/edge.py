@@ -1,0 +1,215 @@
+"""Installe la version web de My PDF avec Edge, comme le ferait une personne, puis ouvre des PDF d'un double-clic.
+Usage, sur Windows : edge.py <dossier des résultats> <dossier des PDF d'essai> <dossier du site, ou son adresse>"""
+import ctypes, functools, http.server, os, re, shutil, socketserver, subprocess, sys, threading, time, traceback, winreg
+from ctypes import wintypes
+from pathlib import Path
+from PIL import ImageGrab
+import comtypes.client
+
+u32 = ctypes.windll.user32
+u32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+comtypes.client.GetModule("UIAutomationCore.dll")
+import comtypes.gen.UIAutomationClient as U
+uia = comtypes.client.CreateObject(U.CUIAutomation, interface=U.IUIAutomation)
+
+SORTIE, PDF, SITE = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3]
+SORTIE.mkdir(parents=True, exist_ok=True)
+MOI, LOCAL = Path(os.environ["USERPROFILE"]), Path(os.environ["LOCALAPPDATA"])
+EDGE = next(p for v in ("ProgramFiles(x86)", "ProgramFiles") if (p := Path(os.environ[v]) / r"Microsoft\Edge\Application\msedge.exe").exists())
+journal, rates, n = [], [], 0
+
+
+def dire(*m):
+    t = " ".join(str(x) for x in m); journal.append(t); print(t, flush=True)
+    (SORTIE / "compte-rendu.txt").write_text("\n".join(journal), encoding="utf-8")
+def verifier(ok, quoi):
+    dire(("  ok  " if ok else "  RATÉ ") + quoi)
+    if not ok: rates.append(quoi)
+def photo(nom):
+    global n; n += 1
+    ImageGrab.grab().save(SORTIE / f"{n:02d}-{nom}.jpg", quality=85)
+def touche(*codes):
+    for c in codes: u32.keybd_event(c, 0, 0, 0)
+    for c in reversed(codes): u32.keybd_event(c, 0, 2, 0)
+    time.sleep(.15)
+def clic(x, y, droit=False):
+    u32.SetCursorPos(int(x), int(y)); time.sleep(.15)
+    b = (8, 16) if droit else (2, 4)
+    u32.mouse_event(b[0], 0, 0, 0, 0); u32.mouse_event(b[1], 0, 0, 0, 0); time.sleep(.25)
+def attendre(f, s=15, pas=.2):
+    fin = time.time() + s
+    while time.time() < fin:
+        try:
+            if r := f(): return r
+        except Exception: pass
+        time.sleep(pas)
+    return None
+
+
+def fenetres(titre="", classe=""):
+    r = []
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def f(h, _):
+        t, c = ctypes.create_unicode_buffer(300), ctypes.create_unicode_buffer(200)
+        u32.GetWindowTextW(h, t, 300); u32.GetClassNameW(h, c, 200)
+        if u32.IsWindowVisible(h) and re.search(titre, t.value) and re.search(classe, c.value): r.append((h, t.value, c.value))
+        return True
+    u32.EnumWindows(f, 0)
+    return r
+
+
+cache = uia.CreateCacheRequest()
+for p in (U.UIA_NamePropertyId, U.UIA_ControlTypePropertyId, U.UIA_BoundingRectanglePropertyId): cache.AddProperty(p)
+GENRES = {U.UIA_ButtonControlTypeId: "bouton", U.UIA_TextControlTypeId: "texte", U.UIA_ListItemControlTypeId: "ligne", U.UIA_CheckBoxControlTypeId: "case", U.UIA_MenuItemControlTypeId: "menu", U.UIA_HyperlinkControlTypeId: "lien", U.UIA_TabItemControlTypeId: "onglet"}
+def elements(h):
+    try: l = uia.ElementFromHandle(h).FindAllBuildCache(U.TreeScope_Subtree, uia.CreateTrueCondition(), cache)
+    except Exception: return []
+    r = []
+    for i in range(l.Length):
+        e = l.GetElement(i); b = e.CachedBoundingRectangle
+        if e.CachedName and b.right > b.left: r.append((GENRES.get(e.CachedControlType, str(e.CachedControlType)), e.CachedName, (b.left, b.top, b.right, b.bottom)))
+    return r
+def trouver(motif, genre=None, s=10, titre="", classe=""):
+    def f():
+        for h, _, _ in fenetres(titre, classe):
+            for g, nom, b in elements(h):
+                if re.search(motif, nom) and (not genre or g in genre.split("|")): return g, nom, b
+    return attendre(f, s, .4)
+def cliquer(motif, genre=None, s=10, **o):
+    e = trouver(motif, genre, s, **o)
+    if not e: raise RuntimeError(f"introuvable : {motif}")
+    clic((e[2][0] + e[2][2]) / 2, (e[2][1] + e[2][3]) / 2)
+    return e
+def inventaire(titre="", classe="Chrome_WidgetWin|Shell_|Application|OpenWith|Xaml|#32770", limite=70):
+    for h, t, c in fenetres(titre, classe):
+        dire(f"    [{c}] « {t} »")
+        for g, nom, b in elements(h)[:limite]: dire(f"        {g:7} {nom[:90]!r} {b}")
+
+
+class Ecran:
+    """Grand écran : celui de la machine de GitHub est minuscule."""
+    class DEVMODE(ctypes.Structure):
+        _fields_ = [("nom", wintypes.WCHAR * 32), ("v", wintypes.WORD), ("d", wintypes.WORD), ("taille", wintypes.WORD), ("extra", wintypes.WORD), ("champs", wintypes.DWORD), ("x", ctypes.c_long), ("y", ctypes.c_long), ("o", wintypes.DWORD), ("fo", wintypes.DWORD),
+                    ("c", ctypes.c_short), ("du", ctypes.c_short), ("yr", ctypes.c_short), ("tt", ctypes.c_short), ("co", ctypes.c_short), ("forme", wintypes.WCHAR * 32), ("lp", wintypes.WORD), ("bits", wintypes.DWORD), ("l", wintypes.DWORD), ("h", wintypes.DWORD), ("fl", wintypes.DWORD), ("fr", wintypes.DWORD), ("reste", wintypes.DWORD * 8)]
+    def __init__(s, l, h):
+        d = s.DEVMODE(); d.taille = ctypes.sizeof(d); u32.EnumDisplaySettingsW(None, -1, ctypes.byref(d)); d.l, d.h, d.champs = l, h, 0x180000
+        r = u32.ChangeDisplaySettingsW(ctypes.byref(d), 0); dire(f"écran {l}×{h} :", "ok" if r == 0 else f"refusé ({r})", ImageGrab.grab().size)
+
+
+def poser(nom, ou, zone=None):
+    ou.mkdir(parents=True, exist_ok=True); c = ou / nom; shutil.copyfile(PDF / nom, c)
+    if zone: open(f"{c}:Zone.Identifier", "w").write(f"[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl={zone}\r\nHostUrl={zone}\r\n")
+    return c
+
+
+SEULEMENT = re.search(r"\[seulement: (.+?)\]", os.environ.get("MESSAGE", ""))
+def partie(nom):
+    def d(f):
+        if SEULEMENT and not re.search("Installation|" + SEULEMENT[1], nom): return f
+        dire(f"\n{nom}"); t = time.time()
+        try: f()
+        except Exception as e:
+            rates.append(nom); dire("  RATÉ", type(e).__name__, str(e)[:600]); photo("rate-" + re.sub(r"\W+", "-", nom.lower())); inventaire()
+            dire("   ", traceback.format_exc().splitlines()[-4:][0])
+        dire(f"  ({time.time() - t:.1f} s)")
+        return f
+    return d
+
+
+# --- Préparer la machine ---------------------------------------------------------------------------
+
+ENTREE, ECHAP, CTRL = 0x0D, 0x1B, 0x11
+dire(subprocess.run(["powershell", "-c", "(Get-CimInstance Win32_OperatingSystem).Caption + ' ' + [Environment]::OSVersion.Version; 'Edge ' + (Get-Item '" + str(EDGE) + "').VersionInfo.ProductVersion"], capture_output=True, text=True).stdout.strip())
+Ecran(1920, 1080)
+u32.ShowWindow(ctypes.windll.kernel32.GetConsoleWindow(), 6)
+for x in ("WWAHost.exe", "UserOOBEBroker.exe", "CloudExperienceHostBroker.exe"): subprocess.run(["taskkill", "/f", "/im", x], capture_output=True)
+# Un Edge en français et déjà apprivoisé, comme celui d'une personne qui s'en sert depuis longtemps.
+with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Policies\Microsoft\Edge") as k:
+    for nom, v in dict(HideFirstRunExperience=1, BrowserSignin=0, DefaultBrowserSettingEnabled=0, DefaultBrowserSettingsCampaignEnabled=0, PromotionalTabsEnabled=0, SpotlightExperiencesAndRecommendationsEnabled=0, ShowRecommendationsEnabled=0).items(): winreg.SetValueEx(k, nom, 0, winreg.REG_DWORD, v)
+    winreg.SetValueEx(k, "ApplicationLocaleValue", 0, winreg.REG_SZ, "fr")
+time.sleep(4); touche(ECHAP); touche(ECHAP)
+subprocess.run(["powershell", "-c", "(New-Object -ComObject Shell.Application).MinimizeAll()"]); time.sleep(1)
+
+bureau = poser("Dossier mixte.pdf", MOI / "Desktop")
+whatsapp = poser("Contrat de prestation.pdf", LOCAL / r"Packages\5319275A.WhatsAppDesktop_cv1g1gvanyjgm\LocalState\shared\transfers\2026-52")
+outlook = poser("Facture 2026-118.pdf", LOCAL / r"Microsoft\Olk\Attachments\ooa-1")
+ancien = poser("Revue technique.pdf", LOCAL / r"Microsoft\Windows\INetCache\Content.Outlook\AB12CD34")
+recu = poser("Présentation du projet.pdf", MOI / "Downloads", zone="https://mail.google.com/")
+gros = poser("Gros rapport annuel.pdf", MOI / "Downloads")
+
+serveur = None
+if SITE.startswith("http"): ADRESSE = SITE
+else:
+    class Page(http.server.SimpleHTTPRequestHandler):
+        extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json"}
+        def log_message(s, *a): pass
+    class Serveur(socketserver.ThreadingTCPServer): allow_reuse_address = True; daemon_threads = True
+    racine = Path(os.environ["TEMP"]) / "enligne"; shutil.rmtree(racine, ignore_errors=True); shutil.copytree(SITE, racine / "mypdf", ignore=shutil.ignore_patterns(".git", ".github", "essais"))
+    serveur = Serveur(("127.0.0.1", 8123), functools.partial(Page, directory=str(racine))); threading.Thread(target=serveur.serve_forever, daemon=True).start()
+    ADRESSE = "http://localhost:8123/mypdf/"
+dire("adresse :", ADRESSE)
+
+
+def classes(cle, racine=winreg.HKEY_CURRENT_USER):
+    r = {}
+    try:
+        with winreg.OpenKey(racine, cle) as k:
+            i = 0
+            while True:
+                try: nom, v, _ = winreg.EnumValue(k, i); r[nom] = v; i += 1
+                except OSError: break
+    except OSError: pass
+    return r
+def ouvert(nom, s=25):
+    """La fenêtre de My PDF porte le nom du PDF affiché."""
+    return attendre(lambda: fenetres(re.escape(nom), "Chrome_WidgetWin"), s)
+
+
+# --- Comme une personne ----------------------------------------------------------------------------
+
+@partie("Installation depuis Edge")
+def _():
+    subprocess.Popen([str(EDGE), "--lang=fr", "--no-first-run", "--start-maximized", ADRESSE])
+    verifier(bool(attendre(lambda: fenetres("My PDF", "Chrome_WidgetWin"), 40)), "la page s'ouvre dans Edge"); time.sleep(4); photo("dans-edge"); inventaire("My PDF", limite=90)
+    b = trouver("^Installer$", "bouton", 40)
+    dire("  bouton de la page :", b); photo("bouton-installer")
+    if b: cliquer("^Installer$", "bouton", 5)
+    else: cliquer("(?i)installer|application disponible|app available", "bouton", 5)
+    time.sleep(2.5); photo("demande"); inventaire("", "Chrome_WidgetWin", 40)
+    boutons = [(h, e) for h, _, _ in fenetres("", "Chrome_WidgetWin") for e in elements(h) if e[0] == "bouton" and re.search("^Installer$", e[1])]
+    dire("  boutons « Installer » :", [e for _, e in boutons])
+    # Celui de la page reste derrière la question d'Edge : on prend l'autre.
+    autres = [e for _, e in boutons if not b or e[2] != b[2]]
+    if autres: x = autres[0][2]; clic((x[0] + x[2]) / 2, (x[1] + x[3]) / 2)
+    else: touche(ENTREE)
+    time.sleep(6); photo("installee"); inventaire("", "Chrome_WidgetWin", 45)
+    e = trouver("^(Autoriser|Allow|OK)$", "bouton", 6)
+    if e: photo("permissions"); clic((e[2][0] + e[2][2]) / 2, (e[2][1] + e[2][3]) / 2); time.sleep(3)
+    photo("apres"); dire("  fenêtres :", fenetres("", "Chrome_WidgetWin"))
+    prog = attendre(lambda: {k: v for k, v in classes(r"Software\Classes\.pdf\OpenWithProgids").items()}, 20) or {}
+    dire("  .pdf peut s'ouvrir avec :", list(prog))
+    for k in prog:
+        dire("   ", k, classes(rf"Software\Classes\{k}"), classes(rf"Software\Classes\{k}\Application"), classes(rf"Software\Classes\{k}\shell\open\command"))
+    menu = Path(os.environ["APPDATA"]) / r"Microsoft\Windows\Start Menu\Programs"
+    dire("  raccourcis :", [str(p.relative_to(menu)) for p in menu.rglob("*.lnk") if "PDF" in p.name], [p.name for p in (MOI / "Desktop").glob("*.lnk")])
+    verifier(any("PDF" in str(v) for k in prog for v in {**classes(rf"Software\Classes\{k}"), **classes(rf"Software\Classes\{k}\Application")}.values()), "Windows sait que My PDF ouvre les PDF")
+
+
+@partie("Choisir My PDF pour toujours")
+def _():
+    subprocess.Popen(["rundll32.exe", "shell32.dll,OpenAs_RunDLL", str(bureau)]); time.sleep(5); photo("ouvrir-avec"); inventaire("", "", 40)
+    e = trouver("My PDF", None, 8, classe="(?i)shell|application|xaml|openwith|32770|immersive")
+    dire("  dans la liste :", e)
+    if e: clic((e[2][0] + e[2][2]) / 2, (e[2][1] + e[2][3]) / 2); time.sleep(1); photo("my-pdf-choisie"); cliquer("^(Always|Toujours)$", "bouton", 5)
+    time.sleep(4); photo("premier-pdf"); inventaire("", "Chrome_WidgetWin", 40)
+
+
+@partie("Double-clics")
+def _():
+    for f in (whatsapp, outlook, ancien, recu, gros):
+        t = time.time(); os.startfile(str(f)); r = ouvert(f.stem)
+        dire(f"  {f.stem} : {time.time() - t:.1f} s", r); time.sleep(1.5); photo(f.stem.split()[0].lower()); verifier(bool(r), f"{f.stem} s'ouvre d'un double-clic")
+    inventaire("Gros", "Chrome_WidgetWin", 60)
+
+
+dire("\n" + ("À REVOIR : " + " ; ".join(rates) if rates else "TOUT EST BON"))

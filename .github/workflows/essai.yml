@@ -1,0 +1,52 @@
+# Installe My PDF avec Edge sur un vrai Windows et ouvre des PDF d'un double-clic. Vit sur la branche « essais ».
+name: Essai sur un vrai Windows
+on:
+  push:
+    branches: [essais]
+permissions:
+  contents: write
+concurrency:
+  group: essai
+  cancel-in-progress: true
+jobs:
+  essai:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { machine: windows-11-arm, branche: essai-windows-11 }
+          - { machine: windows-latest, branche: essai-windows }
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          architecture: x64
+      - name: Installer et double-cliquer
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          pip install -q pillow comtypes
+          $site = if ($env:MESSAGE -match '\[en ligne\]') { 'https://tomatochef17.github.io/mypdf/' } else { '.' }
+          python essais/edge.py resultat essais/pdf $site
+      - name: Déposer le résultat
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item resultat -ItemType Directory -Force | Out-Null
+          cd resultat
+          git init -q -b ${{ matrix.branche }}
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q --allow-empty -m "Essai ${{ matrix.machine }} de $($env:GITHUB_SHA.Substring(0,7))"
+          git push -q -f "https://x-access-token:$($env:GH_TOKEN)@github.com/$($env:GITHUB_REPOSITORY).git" ${{ matrix.branche }}
