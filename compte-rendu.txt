@@ -1,0 +1,166 @@
+Microsoft Windows 11 Enterprise 10.0.26200.0
+Edge 159.0.4402.55
+écran 1920×1080 : ok (1920, 1080)
+adresse : http://localhost:8123/mypdf/
+
+Python, l'ancienne My PDF
+  python.org : 1638 False
+   Valid CN=Python Software Foundation, O=Python Software Foundation, L=Beaverton, S=Oregon, C=US
+  Chrome 159.0.8154.59
+    page > page ouverte, launchQueue : object
+    page > attend les fichiers
+  étape 0 : [(262878, 'My PDF - Google Chrome', 'Chrome_WidgetWin_1')] [('My PDF - Google Chrome', ('bouton', 'Suivant', (998, 347, 1077, 385)))]
+  étape 1 : [(262878, 'My PDF - Google Chrome', 'Chrome_WidgetWin_1')] [('My PDF - Google Chrome', ('bouton', 'Installer', (998, 275, 1077, 313)))]
+  étape 2 : [(262878, 'My PDF - Google Chrome', 'Chrome_WidgetWin_1')] []
+    page > page ouverte, launchQueue : object
+    page > attend les fichiers
+    page > reçoit : http://localhost:8123/mypdf/ [["file","Dossier mixte.pdf"]]
+    page >    Dossier mixte.pdf 5744 granted
+  par défaut : Chrome.3344388429
+  Chrome, resté ouvert : [(393984, 'My PDF', 'Chrome_WidgetWin_1'), (262878, 'My PDF - Google Chrome', 'Chrome_WidgetWin_1')]
+  inscrite : [('e8e752d19d7283156d08c46a1f837d84', {'DisplayIcon': 'C:\\Users\\runneradmin\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Web Applications\\_crx_ilbmohcpcoijiiplidkmakgeakinhlgf\\My PDF.ico', 'DisplayName': 'My PDF', 'DisplayVersion': '1.0', 'ApplicationVersion': '1.0', 'InstallDate': '20261224', 'Publisher': 'Google\\Chrome', 'UninstallString': '"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --profile-directory=Default --uninstall-app-id=ilbmohcpcoijiiplidkmakgeakinhlgf', 'NoRepair': 1, 'NoModify': 1}), ('{9b3415f5-afcc-46ea-9954-a8000df10f86}', {'BundleCachePath': 'C:\\Users\\runneradmin\\AppData\\Local\\Package Cache\\{9b3415f5-afcc-46ea-9954-a8000df10f86}\\python-3.13.17-amd64.exe', 'BundleUpgradeCode': ['{F96F59BD-3E48-5E4E-B1A4-6CAFADEFEAE8}'], 'BundleAddonCode': None, 'BundleDetectCode': None, 'BundlePatchCode': None, 'BundleVersion': '3.13.17150.0', 'VersionMajor': 3, 'VersionMinor': 13, 'BundleProviderKey': 'CPython-3.13', 'BundleTag': '', 'EngineVersion': '3.14.1.8722', 'DisplayIcon': 'C:\\Users\\runneradmin\\AppData\\Local\\Package Cache\\{9b3415f5-afcc-46ea-9954-a8000df10f86}\\python-3.13.17-amd64.exe,0', 'DisplayName': 'Python 3.13.17 (64-bit)', 'DisplayVersion': '3.13.17150.0', 'Publisher': 'Python Software Foundation', 'URLInfoAbout': 'https://www.python.org/', 'ModifyPath': '"C:\\Users\\runneradmin\\AppData\\Local\\Package Cache\\{9b3415f5-afcc-46ea-9954-a8000df10f86}\\python-3.13.17-amd64.exe" /modify', 'NoElevateOnModify': 1, 'QuietUninstallString': '"C:\\Users\\runneradmin\\AppData\\Local\\Package Cache\\{9b3415f5-afcc-46ea-9954-a8000df10f86}\\python-3.13.17-amd64.exe" /uninstall /quiet', 'UninstallString': '"C:\\Users\\runneradmin\\AppData\\Local\\Package Cache\\{9b3415f5-afcc-46ea-9954-a8000df10f86}\\python-3.13.17-amd64.exe"  /uninstall', 'EstimatedSize': 169848, 'Resume': 3, 'Installed': 1})]
+  raccourcis : ['My PDF.lnk']
+  (47.8 s)
+
+Contrôle intelligent des applications
+  contrôle réglé sur 1 : {"OperationResult":0} | ['On', 'VerifiedAndReputableDesktop', 'Microsoft Windows Cross Certificates for Code Integrity Exceptions Audit Policy', 'VerifiedAndReputableDesktopFlightSupplemental', 'Microsoft Windows Driver Policy', 'VerifiedAndReputableDesktopTestSupplemental', 'Microsoft Windows Virtualization Based Security Policy', 'Microsoft Windows Endpoint Security Policy', ''] 
+  témoin : refusé (4551) An Application Control policy has blocked this file
+  ok  Windows refuse un programme inconnu
+
+Antivirus
+   temps rÃ©el True, comportement True, signatures du 12/13/2026 05:09:35, nuage 2
+tÃ©moin PASSÃ‰
+  (14.4 s)
+
+Installation
+  fenêtre au bout de 15.5 s : [(262894, 'My PDF', 'Chrome_WidgetWin_1')]
+  ok  My PDF s'ouvre après l'installation
+  devant : 66472 [(262894, 'My PDF', 'Chrome_WidgetWin_1')]
+  à l'écran : ['My PDF', 'My PDF', 'My PDF', 'Réduire', 'Agrandir', 'Fermer']
+  processus : ['1456 "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Python\\Python313\\pythonw.exe" -I "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\My PDF\\My PDF.pyw"']
+     66472 Désinstaller l'appli ? Chrome_WidgetWin_1 [('case', 'Supprimer les données de cette appli de Chrome'), ('bouton', 'Désinstaller'), ('bouton', 'Annuler')]
+     262894 My PDF Chrome_WidgetWin_1 [('bouton', 'Réduire'), ('bouton', 'Agrandir'), ('bouton', 'Fermer'), ('bouton', 'Mode d’emploi'), ('bouton', 'Régler'), ('bouton', 'Plus tard'), ('bouton', 'Ouvrir un PDF'), ('bouton', 'Plus d’options'), ('bouton', 'Gros rapport annuel Nouveau'), ('bouton', 'Présentation du projet Nouveau'), ('bouton', 'Contrat de prestation Nouveau'), ('bouton', 'Facture 2026-118 Nouveau')]
+     262878 My PDF - Google Chrome Chrome_WidgetWin_1 [('bouton', 'Réduire'), ('bouton', 'Restaurer'), ('bouton', 'Fermer'), ('bouton', 'Retour'), ('bouton', 'Avancer'), ('bouton', 'Actualiser'), ('bouton', 'Afficher des informations à propos du site'), ('bouton', 'Ajouter cet onglet aux favoris'), ('bouton', 'Vous'), ('bouton', 'Chrome'), ('bouton', 'Mode d’emploi'), ('bouton', 'Reprendre la lecture Dossier mixte Page 1 sur 9')]
+  Chrome demande : ('bouton', 'Désinstaller', (954, 560, 1055, 598))
+  par-dessus : 66472 66472
+  ok  la question de Chrome est bien visible
+  ok  l'ancien My PDF est parti
+  reste : [('MyPDF.Document', '"C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Python\\Python313\\pythonw.exe" -I "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\My PDF\\My PDF.pyw" --desinstaller'), ('{9b3415f5-afcc-46ea-9954-a8000df10f86}', '"C:\\Users\\runneradmin\\AppData\\Local\\Package Cache\\{9b3415f5-afcc-46ea-9954-a8000df10f86}\\python-3.13.17-amd64.exe"  /uninstall')]
+  devant : Settings
+  ok  les réglages de Windows passent devant
+  réglages : ['Settings', 'Settings', 'Minimize Settings', 'Maximize Settings', 'Close Settings', 'Settings', 'Settings', 'Search box, Find a setting', 'Back', 'runneradmin Local Account', 'User profile picture', 'runneradmin', 'Local Account', 'Home', 'System', 'Bluetooth & devices', 'Network & internet', 'Personalization', 'Apps', 'Accounts', 'Time & language', 'Gaming', 'Accessibility', 'Privacy & security', 'Windows Update', 'Apps', 'Apps', 'Default apps', 'Default apps', 'My PDF', 'My PDF', 'Set default file types or link types', 'Set default file types or link types', 'Set default file types or link types', '.pdf', '.pdf, Choose a default', '.pdf, Choose a default', 'Choose a default', 'Related support', 'Related support']
+  raccourcis : ['My PDF.lnk'] ['My PDF.lnk']
+  (48.9 s)
+
+Premier double-clic
+  processus : []
+  question de Windows : [('50026', 'Select an app to open this .pdf file'), ('texte', 'Select an app to open this .pdf file'), ('50026', 'Suggested apps'), ('texte', 'Suggested apps'), ('ligne', 'My PDF, new'), ('50026', 'My PDF, new'), ('texte', 'My PDF'), ('texte', 'New'), ('ligne', 'Firefox'), ('50026', 'Firefox'), ('texte', 'Firefox'), ('ligne', 'Google Chrome'), ('50026', 'Google Chrome'), ('texte', 'Google Chrome'), ('ligne', 'Microsoft Edge'), ('50026', 'Microsoft Edge'), ('texte', 'Microsoft Edge'), ('50026', 'More options'), ('texte', 'More options'), ('ligne', 'Microsoft Visual Studio Version Selector'), ('50026', 'Microsoft Visual Studio Version Selector'), ('texte', 'Microsoft Visual Studio Version Selector'), ('ligne', 'Notepad'), ('50026', 'Notepad')]
+  3.0 s [(197564, 'Dossier mixte - My PDF', 'Chrome_WidgetWin_1')]
+  ok  « Toujours » ouvre le PDF du Bureau dans My PDF
+  choix : {'ProgId': 'MyPDF.Document', 'Hash': 'BNn5wvKcf5I='}
+  devant : True
+  (22.0 s)
+
+Double-clics
+  Contrat de prestation : 2.0 s [(197564, 'Contrat de prestation - My PDF', 'Chrome_WidgetWin_1')] devant
+  ok  Contrat de prestation s'ouvre d'un double-clic
+  Facture 2026-118 : 1.8 s [(197564, 'Facture 2026-118 - My PDF', 'Chrome_WidgetWin_1')] devant
+  ok  Facture 2026-118 s'ouvre d'un double-clic
+  Revue technique : 1.8 s [(197564, 'Revue technique - My PDF', 'Chrome_WidgetWin_1')] devant
+  ok  Revue technique s'ouvre d'un double-clic
+  Présentation du projet : 1.8 s [(197564, 'Présentation du projet - My PDF', 'Chrome_WidgetWin_1')] devant
+  ok  Présentation du projet s'ouvre d'un double-clic
+  Gros rapport annuel : 1.8 s [(197564, 'Gros rapport annuel - My PDF', 'Chrome_WidgetWin_1')] devant
+  ok  Gros rapport annuel s'ouvre d'un double-clic
+  fenêtres : [(197564, 'Gros rapport annuel - My PDF', 'Chrome_WidgetWin_1')]
+  ok  tout dans la même fenêtre
+  (15.5 s)
+
+La place de la fenêtre
+  au départ : (134, 41, 1785, 990)
+  posée : (210, 90, 1610, 950) rouverte : (210, 90, 1610, 950)
+  ok  elle se rouvre où on l'a laissée
+   True [210, 90, 1400, 860, true]
+  agrandie : True (-8, -8, 1928, 1040)
+  ok  agrandie, elle le reste
+  (20.3 s)
+
+À froid
+  tout s'arrête : True []
+  ok  une fois fermé, plus rien ne tourne
+  gardé : {'Dossier mixte': (0, ''), 'Contrat de prestation': (0, 'nsfers\\2026-52\\Contrat de prestation.pdf'), 'Facture 2026-118': (0, 'k\\Attachments\\ooa-1\\Facture 2026-118.pdf'), 'Revue technique': (0, 'ent.Outlook\\AB12CD34\\Revue technique.pdf'), 'Présentation du projet': (0, ''), 'Gros rapport annuel': (0, '')}
+  ok  l'historique est gardé
+  à froid : 2.4 s [(394186, 'Contrat de prestation - My PDF', 'Chrome_WidgetWin_1')]
+  ok  à froid, le PDF s'ouvre
+  ok  et il est devant
+  (9.1 s)
+
+Ouvrir, imprimer
+  boîte : [(852210, 'Ouvrir un PDF', '#32770')] 852210
+  ok  la boîte « Ouvrir un PDF »
+  ok  le PDF choisi s'ouvre
+  aperçu : ('texte', 'Destination', (1050, 200, 1116, 218))
+  ok  l'aperçu avant impression s'ouvre
+  (17.8 s)
+
+Signer
+  copie : C:\Users\runneradmin\Desktop\Dossier mixte (signé).pdf 20728 b'%PDF-'
+  ok  la copie signée est à côté de l'original
+  presse-papiers : C:\Users\runneradmin\Desktop\Dossier mixte (signÃ©).pdf
+  ok  le fichier est dans le presse-papiers
+  (14.4 s)
+
+Partager, montrer, autre fenêtre
+  explorateur : [(721762, 'Desktop - File Explorer', 'CabinetWClass')]
+  devant : Desktop - File Explorer
+  ok  l'Explorateur montre le fichier, devant
+   [(853082, 'Dossier mixte (signé) - My PDF', 'Chrome_WidgetWin_1'), (394186, 'Dossier mixte (signé) - My PDF', 'Chrome_WidgetWin_1')]
+  ok  une deuxième fenêtre
+  ok  elle est devant
+  reste : [(394186, 'Dossier mixte (signé) - My PDF', 'Chrome_WidgetWin_1')] ['552 "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Python\\Python313\\pythonw.exe" -I "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\My PDF\\My PDF.pyw" "C:\\Users\\runneradmin\\AppData\\Local\\Packages\\5319275A.WhatsAppDesktop_cv1g1gvanyjgm\\LocalState\\shared\\transfers\\2026-52\\Contrat de prestation.pdf"']
+  ok  en fermer une laisse l'autre
+  (34.6 s)
+
+Accueil, réglages, icônes
+   ['My PDF', 'Réduire', 'Agrandir', 'Fermer', 'Accueil', 'Contrat de prestation Fermer Contrat de prestation', 'Dossier mixte Fermer Dossier mixte', 'Dossier mixte (signé) Fermer Dossier mixte (signé)', 'Ouvrir un PDF (Ctrl+O)', 'My PDF', 'Mode d’emploi', 'Reprendre la lecture Dossier mixte (signé) Page 1 sur 9', 'Ouvrir un PDF', 'Tous', 'WhatsApp', 'Mails', 'Téléchargements', 'Bureau', 'Plus d’options', 'Aujourd’hui', 'Dossier mixte (signé) 13:35', 'Dossier mixte 13:34', 'Contrat de prestation 13:34', 'Gros rapport annuel 13:33', 'Présentation du projet 13:33', 'Revue technique 13:33', 'Facture 2026-118 13:33']
+  icône : icône PDF (546) logo (14) | raccourcis : ['My PDF.lnk']
+  ok  les PDF du Bureau ont l'icône et son logo
+  ok  le raccourci du Bureau
+  (13.7 s)
+
+Refaire l'installation par-dessus
+  3.8 s, code 0 My PDF s'installe…
+  C'est fait. Tu peux fermer cette fenêtre et supprimer le fichier My PDF.zip.
+   ['12112 "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Python\\Python313\\pythonw.exe" -I "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\My PDF\\My PDF.pyw"'] -> ['7512 "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Python\\Python313\\pythonw.exe" -I "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\My PDF\\My PDF.pyw"']
+  ok  réinstallé par-dessus, fenêtre ouverte
+  ok  l'historique est toujours là
+  (10.4 s)
+
+Écran grossi à 150 %
+  réglage : 1
+  échelle : 144 (210, 90, 1610, 950) puis (161, 60, 1662, 960)
+  ok  à 150 %, elle se rouvre aussi où on l'a laissée
+  (26.0 s)
+
+Avec Edge, sans Chrome
+  4.8 s [(656210, 'Dossier mixte - My PDF', 'Chrome_WidgetWin_1')]
+  ok  sans Chrome, Edge prend le relais
+  ok  avec son propre rangement
+  ok  et tout s'arrête aussi
+  (16.6 s)
+
+Désinstaller
+   {'DisplayName': 'My PDF', 'DisplayVersion': '1.0', 'Publisher': 'My PDF', 'DisplayIcon': 'C:\\Users\\runneradmin\\AppData\\Local\\Programs\\My PDF\\Logo.ico', 'InstallLocation': 'C:\\Users\\runneradmin\\AppData\\Local\\Programs\\My PDF', 'UninstallString': '"C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Python\\Python313\\pythonw.exe" -I "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\My PDF\\My PDF.pyw" --desinstaller', 'EstimatedSize': 7104, 'NoModify': 1, 'NoRepair': 1}
+   [(1835958, 'My PDF', '#32770')]
+  reste : False ['fenetre.json', 'historique.json', 'numero.txt', 'reglages.json', 'Reçus'] [] {} {'AppXsn9jg0fbkmpq2gp8ny1aw9k6y8gr7426': 'Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages\\MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy\\Global.WidgetBoard\\Capabilities', 'AppXtz71hb00tp7fzv633et9m7zc8h01bpvp': 'Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages\\MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy\\Widgets\\Capabilities', 'AppX0qj7hfte2f7p451g25h6k2w730a7tf7d': 'Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages\\Microsoft.DesktopAppInstaller_1.30.319.0_arm64__8wekyb3d8bbwe\\winget\\Capabilities', 'AppX7p3jp3zhdx36kcqd17vgbkm6rhttrwcf': 'Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages\\Microsoft.DesktopAppInstaller_1.30.319.0_arm64__8wekyb3d8bbwe\\ProtocolShim\\Capabilities', 'AppXsqfscktd6sx45tgx4cchv8qnkmaxjw45': 'Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages\\Microsoft.DesktopAppInstaller_1.30.319.0_arm64__8wekyb3d8bbwe\\App\\Capabilities', 'AppXhn1m2ytgp4kyzbnmw3ka0yh7zc4sbpge': 'Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages\\Microsoft.Paint_11.2609.441.0_arm64__8wekyb3d8bbwe\\App\\Capabilities', 'AppXf0nm1yjjnkznsr0ksthpdhydfn89fd39': 'Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages\\Microsoft.ScreenSketch_11.2610.23.0_arm64__8wekyb3d8bbwe\\App\\Capabilities', 'AppX9djxccr4he8v4zszjp7y411fqb99a68t': 'Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages\\Microsoft.WindowsNotepad_11.2609.11.0_arm64__8wekyb3d8bbwe\\App\\Capabilities', 'AppXc0pkjny4z0ny87f8mn191v01fjc8xhpk': 'Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages\\Microsoft.WindowsStore_22611.1401.8.0_arm64__8wekyb3d8bbwe\\App\\Capabilities', 'AppXsjnb8ptnr7ayda5rwkwjtdpywcm8nz7k': 'Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages\\Microsoft.XboxIdentityProvider_12.130.16001.0_arm64__8wekyb3d8bbwe\\Microsoft.XboxIdentityProvider\\Capabilities', 'AppX7vms7g80ec5mn9frgn8phcv193s6dmpn': 'Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages\\Microsoft.ZuneMusic_11.2610.5.0_arm64__8wekyb3d8bbwe\\Microsoft.ZuneMusic\\Capabilities', 'AppX77wmjm311e93jefk3ajchq9ksha7md1x': 'Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages\\Microsoft.StartExperiencesApp_1.398.10.0_arm64__8wekyb3d8bbwe\\MicrosoftStart\\Capabilities', 'OneDrive': 'SOFTWARE\\Microsoft\\OneDrive\\Capabilities'} {}
+  ok  tout est parti
+  ok  l'historique, lui, est gardé
+  (13.1 s)
+
+alertes de l'antivirus : aucune
+
+  témoin, à la fin : accepté (48210)
+  refusés : Code Integrity determined that a process (\Device\HarddiskVolume4\hostedtoolcache\windows\Python\3.13.17\x64\python.exe) attempted to load \Device\HarddiskVolume4\Users\runneradmin\AppData\Local\Temp\
+  contrôle réglé sur 0 : {"OperationResult":0} | ['Off', 'Microsoft Windows Cross Certificates for Code Integrity Exceptions Audit Policy', 'Microsoft Windows Driver Policy', 'Microsoft Windows Virtualization Based Security Policy', 'Microsoft Windows Endpoint Security Policy', ''] 
+
+TOUT EST BON
