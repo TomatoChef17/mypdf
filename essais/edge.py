@@ -199,13 +199,14 @@ def classes(cle, racine=winreg.HKEY_CURRENT_USER):
     except OSError: pass
     return r
 def ouvert(nom, s=25):
-    """La fenêtre de My PDF porte le nom du PDF affiché."""
-    return attendre(lambda: fenetres(re.escape(nom), "Chrome_WidgetWin"), s)
+    """Le PDF affiché : la page porte son nom."""
+    return attendre(lambda: any(g == "50030" and t == nom for h, _, _ in fenetres(r"^(?!.*Edge$)", "Chrome_WidgetWin_1") for g, t, _ in elements(h)), s)
 
 
 # --- Comme une personne ----------------------------------------------------------------------------
 
 def milieu(e): return (e[2][0] + e[2][2]) / 2, (e[2][1] + e[2][3]) / 2
+installe = 0
 def menage():
     """La machine de GitHub ouvre toute seule une fenêtre de Linux, par-dessus tout le reste."""
     subprocess.run(["taskkill", "/f", "/im", "wsl.exe"], capture_output=True)
@@ -223,8 +224,9 @@ def _():
     e = trouver("raccourci sur le bureau", "case", 3)
     if e: clic(*milieu(e)); photo("raccourci")
     e = trouver("^Autoriser$", "bouton", 4)
+    global installe
     if e: clic(*milieu(e)); time.sleep(4)
-    photo("apres"); dire("  fenêtres :", fenetres("", "Chrome_WidgetWin"))
+    installe = time.time(); photo("apres"); dire("  fenêtres :", fenetres("", "Chrome_WidgetWin"))
     textes = [t for h, _, _ in voir_app() for _, t, _ in elements(h)]
     verifier("Installe My PDF" not in textes, "l'invitation à installer a disparu"); dire("  à l'écran :", textes[:14])
     prog = attendre(lambda: classes(r"Software\Classes\.pdf\OpenWithProgids"), 20) or {}
@@ -235,6 +237,7 @@ def _():
         if not x: continue
         s = subprocess.run(["powershell", "-NoProfile", "-c", f"$s = Get-AuthenticodeSignature -LiteralPath '{x[1]}'; $s.Status; $s.SignerCertificate.Subject; $s.StatusMessage"], capture_output=True, text=True); dire("  lanceur :", Path(x[1]).name, s.stdout.split("\n"), s.stderr[:300])
         verifier("Valid" in s.stdout and "Microsoft Corporation" in s.stdout, "le lanceur est signé par Microsoft")
+    dire("  paquets :", subprocess.run(["powershell", "-NoProfile", "-c", "Get-AppxPackage | Where-Object { $_.InstallLocation -match 'Edge|PWA' -or $_.Name -match 'localhost|github|mypdf' } | ForEach-Object { $_.Name + ' | ' + $_.Publisher + ' | ' + $_.SignatureKind + ' | ' + $_.InstallLocation }"], capture_output=True, text=True).stdout.strip().split("\n"))
     menu = Path(os.environ["APPDATA"]) / r"Microsoft\Windows\Start Menu\Programs"
     dire("  raccourcis :", [str(p.relative_to(menu)) for p in menu.rglob("*.lnk") if "PDF" in p.name], [p.name for p in (MOI / "Desktop").glob("*.lnk")])
     verifier(any(classes(rf"Software\Classes\{k}\Application").get("ApplicationName") == "My PDF" for k in prog), "Windows sait que My PDF ouvre les PDF")
@@ -251,7 +254,12 @@ def _():
     e = trouver("^Mémoriser mon choix", None, 5); dire("  Edge demande encore :", e)
     if e:
         clic(e[2][0] + 14, milieu(e)[1]); time.sleep(.6); photo("memoriser"); cliquer("^Ouvrir$", "bouton", 5); time.sleep(3); photo("apres-question")
-    verifier(bool(ouvert(bureau.stem, 12)), "le PDF du Bureau s'ouvre dans My PDF")
+    r = ouvert(bureau.stem, 12)
+    if not r:
+        # Sur certaines machines, Edge met un moment à finir l'installation et oublie le fichier d'ici là.
+        while not r and time.time() - installe < 240: time.sleep(10); os.startfile(str(bureau)); r = ouvert(bureau.stem, 8)
+        dire(f"  le fichier n'arrive que {time.time() - installe:.0f} s après l'installation")
+    verifier(bool(r), "le PDF du Bureau s'ouvre dans My PDF"); photo("premier-ouvert")
 
 
 @partie("Double-clics")
@@ -275,10 +283,24 @@ def _():
         t = time.time(); os.startfile(str(outlook)); r = ouvert(outlook.stem, 30); dire(f"  site éteint : {time.time() - t:.1f} s", r); time.sleep(2); photo("sans-internet"); verifier(bool(r), "sans Internet, le PDF s'ouvre")
 
 
-@partie("Partager et imprimer")
+@partie("Imprimer")
 def _():
-    cliquer("^Partager$", "bouton", 8); time.sleep(1); cliquer("^Envoyer à", None, 6); time.sleep(5); photo("partage"); dire("  fenêtres :", [x for x in fenetres() if x[1]]); touche(ECHAP); time.sleep(1)
-    cliquer("^Imprimer$", "bouton", 8); time.sleep(6); photo("impression"); inventaire(r"^(?!.*Edge$)", "Chrome_WidgetWin", 30); touche(ECHAP)
+    cliquer("^Imprimer$", "bouton", 8); time.sleep(7); photo("impression")
+    e = trouver("(?i)imprimante|copies|mise en page|disposition|pages", None, 5); dire("  fenêtre d'impression :", e); verifier(bool(e), "l'aperçu avant impression s'ouvre"); touche(ECHAP); time.sleep(1.5)
+
+
+@partie("Signer")
+def _():
+    cliquer("^Signer$", "bouton", 8); time.sleep(1.5); e = trouver("(?i)dessine|signature", None, 5); photo("signer"); dire("  ", e)
+    x, y = 860, 500; u32.SetCursorPos(x, y); time.sleep(.2); u32.mouse_event(2, 0, 0, 0, 0)
+    for i in range(40): u32.SetCursorPos(x + i * 6, y + (i % 9) * 7 - 20); time.sleep(.012)
+    u32.mouse_event(4, 0, 0, 0, 0); time.sleep(.5); photo("dessin"); cliquer("^Utiliser$", "bouton", 5); time.sleep(1); cliquer("^Signer ici$", "bouton", 5)
+    f = attendre(lambda: next(iter((MOI / "Downloads").glob("*(sign*.pdf")), None), 15); time.sleep(2); photo("signe"); dire("  copie :", f, f and f.stat().st_size, f and f.read_bytes()[:5]); verifier(bool(f), "la copie signée arrive dans les Téléchargements"); touche(ECHAP)
+
+
+@partie("Partager")
+def _():
+    cliquer("^Partager$", "bouton", 8); time.sleep(1); cliquer("^Envoyer à", None, 6); time.sleep(6); photo("partage"); touche(ECHAP)
 
 
 dire("\n" + ("À REVOIR : " + " ; ".join(rates) if rates else "TOUT EST BON"))
